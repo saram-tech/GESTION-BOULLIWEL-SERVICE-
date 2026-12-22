@@ -1,0 +1,88 @@
+/* RÈGLE « À VÉRIFIER » — synchronisation sans perte de données (JavaScript pur) */
+const estObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const vide = v => v === "" || v === null || v === undefined;
+const egal = (a, b) => {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => egal(a[k], b[k]));
+};
+// ignore majuscules et espaces en trop
+const simple = v => typeof v === "string" ? v.normalize("NFC").replace(/\s+/g, " ").trim().toLocaleUpperCase("fr-FR") : v;
+
+// base = dernière version synchronisée, ici = cet appareil, ligne = serveur
+function fusion(base, ici, ligne, chemin = [], conflits = []) {
+  if (egal(ici, ligne)) return ici;
+  if (base !== undefined && egal(ici, base)) return ligne;
+  if (base !== undefined && egal(ligne, base)) return ici;
+  if (ici === undefined) return ligne;
+  if (ligne === undefined) return ici;
+  if (Array.isArray(ici) && Array.isArray(ligne) && [...ici, ...ligne].every(x => estObj(x) && x.id !== undefined))
+    return fusionListe(Array.isArray(base) ? base : [], ici, ligne, chemin, conflits);
+  if (Array.isArray(ici) && Array.isArray(ligne) && [...ici, ...ligne].every(x => x === null || typeof x !== "object")) {
+    const B = Array.isArray(base) ? base : [];
+    return [...new Set([...ligne, ...ici])].filter(x => (ici.includes(x) && ligne.includes(x)) || !B.includes(x));
+  }
+  if (estObj(ici) && estObj(ligne)) {
+    const o = {};
+    new Set([...Object.keys(ligne), ...Object.keys(ici)]).forEach(k => {
+      const v = fusion(estObj(base) ? base[k] : undefined, ici[k], ligne[k], [...chemin, k], conflits);
+      if (v !== undefined) o[k] = v;
+    });
+    return o;
+  }
+  if (vide(ici)) return ligne;
+  if (vide(ligne)) return ici;
+  if (simple(ici) !== simple(ligne)) conflits.push({ chemin, ici, ligne });
+  return ligne; // la valeur en ligne est gardée en attendant la décision
+}
+
+function fusionListe(base, ici, ligne, chemin, conflits) {
+  const map = l => new Map(l.map(x => [x.id, x])), B = map(base), L = map(ici), R = map(ligne), res = [];
+  new Set([...R.keys(), ...L.keys()]).forEach(id => {
+    const a = B.get(id), l = L.get(id), r = R.get(id);
+    if (l && r) res.push(fusion(a, l, r, [...chemin, { id }], conflits));
+    else if (!a || !egal(a, l || r)) res.push(l || r); // ajouté ou modifié ; sinon supprimé
+  });
+  return res;
+}
+
+// applique la valeur choisie
+function poser(obj, chemin, val) {
+  if (!chemin.length) return val;
+  const [k, ...suite] = chemin;
+  if (Array.isArray(obj)) return obj.map(x => x.id === k.id ? poser(x, suite, val) : x);
+  return { ...obj, [k]: poser(obj[k], suite, val) };
+}
+
+/* Pastille réservée à l'administrateur.
+   zone : élément de la barre du haut ; choisir(conflit, prendreIci) : votre code d'enregistrement */
+function pastille(zone, conflits, estAdmin, choisir) {
+  zone.textContent = "";
+  if (!estAdmin || !conflits.length) return;
+  const bouton = (texte, action) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = texte; b.onclick = action;
+    b.style.cssText = "margin:4px;padding:7px 12px;border:0;border-radius:20px;background:#f5c842;font-weight:700;cursor:pointer";
+    return b;
+  };
+  const txt = v => vide(v) ? "(vide)" : typeof v === "object" ? JSON.stringify(v) : String(v);
+  const trancher = (c, prendreIci, p) => () => {
+    choisir(c, prendreIci); p.remove();
+    const i = conflits.indexOf(c); if (i >= 0) conflits.splice(i, 1);
+    if (!conflits.length) p.ownerDocument.querySelector("dialog")?.remove();
+    zone.firstChild && (zone.firstChild.textContent = "⚠️ " + conflits.length);
+    if (!conflits.length) zone.textContent = "";
+  };
+  zone.append(bouton("⚠️ " + conflits.length, () => {
+    const d = document.createElement("dialog");
+    conflits.forEach(c => {
+      const p = document.createElement("p");
+      p.append(c.chemin.map(k => estObj(k) ? k.id : k).join(" · "), document.createElement("br"),
+        bouton("Garder " + txt(c.ligne), trancher(c, false, p)),
+        bouton("Prendre " + txt(c.ici), trancher(c, true, p)));
+      d.append(p);
+    });
+    d.append(bouton("Fermer", () => d.remove()));
+    document.body.append(d); d.showModal();
+  }));
+}
