@@ -314,6 +314,9 @@ tbody tr:last-child td{border-bottom:none;}
 #bw-fab-menu.open{display:grid;}
 .bw-fab-it{padding:10px 8px;border-radius:9px;border:1px solid transparent;background:var(--bg4);color:var(--tx);font-size:.78rem;text-align:left;cursor:pointer;line-height:1.25;}
 .bw-fab-it.on{border-color:var(--ac,var(--bd2));font-weight:700;}
+/* V1.46 — menu d'accès rapide agrandi et lisible */
+#bw-fab-menu{gap:8px;padding:10px;}
+#bw-fab-menu .bw-fab-it{font-size:17px;min-height:54px;padding:12px;font-weight:600;line-height:1.25;overflow-wrap:break-word;}
 @media print{#bw-fab,#bw-fab-menu{display:none!important;}}
 /**
  * CORRECTIF UI (03-09-2026 — "clavier Android + suggestions de noms de
@@ -4061,6 +4064,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeAllMM
       menu.appendChild(it);
     });
     var d=dims(), r=btn.getBoundingClientRect(), w=Math.min(260,d.W-16);
+    w=Math.min(420,d.W-16); // V1.46 : menu agrandi
     menu.style.width=w+'px'; menu.style.maxHeight=Math.round(d.H*.7)+'px';
     menu.classList.add('open'); btn.classList.add('on'); btn.setAttribute('aria-expanded','true');
     var h=menu.offsetHeight||0;
@@ -14315,7 +14319,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.45'; // Règle « À vérifier » partagée entre téléphones
+var APP_VERSION = 'V1.48'; // Anciennes versions bloquées côté serveur
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -14352,7 +14356,7 @@ function avVerifier(avant, serveur, resultat){
     });
     Object.keys(conflits).forEach(function(cle){ // retirer les alertes devenues sans objet
       var k = conflits[cle], liste = resultat && resultat[k.l];
-      if(!liste || k.distant) return; // venu d'un autre téléphone : le serveur fait foi
+      if(!liste || k.distant || k.manuel) return; // venu d'un autre téléphone : le serveur fait foi
       var x = liste.filter(function(i){ return String(i.id) === String(k.id); })[0];
       if(!x || avSimple(x[k.c]) !== avSimple(k.gardee)) delete conflits[cle];
     });
@@ -14426,7 +14430,7 @@ function avPastille(){
       var k = conflits[cle], ligne = document.createElement('p');
       ligne.append(k.titre + ' (' + k.c + ')', document.createElement('br'),
         bouton('Garder : ' + k.gardee, function(){ if(avTrancher(cle, false)) ligne.remove(); }),
-        AV_MONTANTS.indexOf(k.c) < 0
+        !k.manuel && AV_MONTANTS.indexOf(k.c) < 0
           ? bouton('Prendre : ' + k.ecartee, function(){ if(avTrancher(cle, true)) ligne.remove(); })
           : document.createTextNode(' Autre montant : ' + k.ecartee + ' (si c\'est le bon, corrigez avec ✏️)'));
       d.appendChild(ligne);
@@ -14448,6 +14452,73 @@ chargerActivitesEtStockDepuisTables = function(){
   var avant = JSON.parse(JSON.stringify(D || {}));
   return _avTables.apply(this, arguments).then(function(r){ avVerifier(avant, D, D); return r; });
 };
+/* V1.47 — GARDE ANTI-DONNÉES PÉRIMÉES : lire le serveur avant tout envoi.
+   N'envoie que les fiches nouvelles ou réellement modifiées sur cet appareil. */
+(function(){
+  var envoiOrigine = window.fetch.bind(window), TABLES = /\/rest\/v1\/(activites|depenses|dettes|paiements)(\?|$)/;
+  function norme(v){
+    if(v === null || v === undefined) return '';
+    if(typeof v === 'object') return JSON.stringify(Array.isArray(v) ? v.map(norme) : Object.keys(v).sort().map(function(k){ return [k, norme(v[k])]; }));
+    var t = String(v);
+    if(/^\d{4}-\d\d-\d\dT/.test(t) && !isNaN(Date.parse(t))) return String(Date.parse(t));
+    return /^-?\d+(\.\d+)?$/.test(t) && !/^0\d/.test(t) ? String(Number(t)) : t;
+  }
+  function empreinte(ligne, cles){ return cles.map(function(c){ return c + '=' + norme(ligne[c]); }).join('|'); }
+  window.fetch = function(url, options){
+    var u = String(url), m = u.match(TABLES), methode = ((options && options.method) || 'GET').toUpperCase();
+    if(!m || u.indexOf(SUPABASE_CONFIG.url) !== 0) return envoiOrigine(url, options);
+    var table = m[1];
+    if(methode === 'DELETE'){ // suppression faite ici : une restauration ultérieure reste possible
+      return envoiOrigine(url, options).then(function(r){
+        var f = decodeURIComponent(u).match(/[?&]id=(?:eq\.|in\.\()([^&)]+)/);
+        if(r.ok && f){ var b = avLire('av_sync'); f[1].split(',').forEach(function(i){ delete b[table + '|' + i.replace(/"/g,'')]; }); localStorage.setItem('av_sync', JSON.stringify(b)); }
+        return r;
+      });
+    }
+    if(methode !== 'POST') return envoiOrigine(url, options);
+    var recu; try{ recu = JSON.parse(options.body); }catch(e){ return envoiOrigine(url, options); }
+    var lignes = [].concat(recu);
+    if(!lignes.length || lignes.some(function(l){ return l.id === undefined || l.id === null; })) return envoiOrigine(url, options);
+    var h = {}; Object.keys(options.headers || {}).forEach(function(k){ if(k !== 'Prefer') h[k] = options.headers[k]; });
+    var lots = [];
+    for(var i = 0; i < lignes.length; i += 80){
+      var ids = lignes.slice(i, i + 80).map(function(l){ return '"' + l.id + '"'; }).join(',');
+      lots.push(envoiOrigine(SUPABASE_CONFIG.url + '/rest/v1/' + table + '?select=*&id=in.(' + encodeURIComponent(ids) + ')', { headers: h, signal: options.signal }));
+    }
+    return Promise.all(lots).then(function(reponses){
+      var echec = reponses.filter(function(r){ return !r.ok; })[0];
+      if(echec) return echec; // serveur illisible : rien n'est envoyé
+      return Promise.all(reponses.map(function(r){ return r.json(); })).then(function(paquets){
+        var serveur = {}; [].concat.apply([], paquets).forEach(function(x){ serveur[x.id] = x; });
+        var base = avLire('av_sync'), conflits = avLire('av_conflits'), envoyer = [], apres = {};
+        lignes.forEach(function(l){
+          var cle = table + '|' + l.id, cles = Object.keys(l).filter(function(c){ return c !== 'updated_at'; }).sort();
+          var ici = empreinte(l, cles), s = serveur[l.id], b = base[cle];
+          if(!s){ if(!b){ envoyer.push(l); apres[cle] = { l: ici, s: ici }; } return; } // supprimée ailleurs : ne pas la recréer
+          var la = empreinte(s, cles);
+          if(ici === la){ base[cle] = { l: ici, s: la }; return; }
+          if(b && b.l === ici) return;                       // ancienne copie non modifiée
+          if(b && b.s === la){ envoyer.push(l); apres[cle] = { l: ici, s: ici }; return; } // vraie modification
+          var diff = cles.filter(function(c){ return norme(l[c]) !== norme(s[c]); });
+          conflits[cle + '|envoi'] = { l: table, id: l.id, c: diff.join(', '), manuel: true,
+            titre: l.desig || l.nom || l.client || l.description || (table + ' ' + l.id),
+            gardee: diff.map(function(c){ return s[c]; }).join(' / '), ecartee: diff.map(function(c){ return l[c]; }).join(' / ') };
+          base[cle] = { l: ici, s: la };
+        });
+        localStorage.setItem('av_conflits', JSON.stringify(conflits));
+        localStorage.setItem('av_sync', JSON.stringify(base));
+        setTimeout(function(){ avPastille(); avPartager(); }, 0);
+        if(!envoyer.length) return new Response(null, { status: 204 });
+        var o = Object.assign({}, options, { body: JSON.stringify(envoyer) });
+        return envoiOrigine(url, o).then(function(r){
+          if(r.ok){ var bb = avLire('av_sync'); Object.assign(bb, apres); localStorage.setItem('av_sync', JSON.stringify(bb)); }
+          return r;
+        });
+      });
+    });
+  };
+})();
+
 var APP_VERSION_DATE = '2026-11-27T19:00:00'; // Date/heure exacte de la mise à jour V0.19 — NE PAS mettre à jour automatiquement (pas de new Date()) : à modifier manuellement uniquement lors d'une nouvelle mise à jour réellement publiée.
 
 /* ===== V0.82 — OBSERVATEUR UNIQUE DES TABLEAUX (AFFICHAGE UNIQUEMENT) =====
@@ -18754,6 +18825,37 @@ function testSupabaseConnection() {
   [].forEach.call(document.querySelectorAll('.tab-panel'),function(p){ obs.observe(p,{attributes:true,attributeFilter:['class']}); });
 }catch(e){} })();
 /* ===== /V1.08 ===== */
+</script>
+<script>
+/* V1.46 — un seul toucher : le bouton d'une fenêtre ne ferme plus le clavier avant d'agir */
+(function(){
+  var champ = null;
+  function saisie(e){ return e && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|file|range|color)$/.test(e.type))); }
+  document.addEventListener('pointerdown', function(e){
+    champ = null;
+    var b = e.target.closest && e.target.closest('button, input[type=submit], input[type=button]');
+    if(!b || !b.closest('.ov, dialog, #login-screen') || !saisie(document.activeElement)) return;
+    champ = document.activeElement;
+    e.preventDefault(); // le clavier reste ouvert : la fenêtre ne bouge pas sous le doigt
+  }, true);
+  document.addEventListener('click', function(){
+    if(champ && document.activeElement === champ) champ.blur(); // valider le champ, puis laisser agir le bouton
+    champ = null;
+  }, true);
+})();
+</script>
+<script>
+/* V1.48 — chaque requête annonce sa version ; Supabase refuse les écritures des anciennes */
+(function(){
+  var avant = window.fetch.bind(window);
+  window.fetch = function(url, options){
+    if(String(url).indexOf('.supabase.co/rest/') > 0){
+      options = Object.assign({}, options);
+      options.headers = Object.assign({}, options.headers, { 'x-bw-version': '148' });
+    }
+    return avant(url, options);
+  };
+})();
 </script>
 </body>
 </html>
