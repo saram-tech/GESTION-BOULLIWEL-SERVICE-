@@ -3049,6 +3049,13 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
     showFatalError((ev.message||'Erreur inconnue')+' — '+(ev.filename||'')+':'+(ev.lineno||'')+':'+(ev.colno||''));
   });
   window.addEventListener('unhandledrejection', function(ev){
+var m = String((ev.reason && (ev.reason.message || ev.reason)) || '');
+if (/Failed to fetch|NetworkError|Load failed|network connection was lost|aborted/i.test(m) || (ev.reason && ev.reason.name === 'AbortError')) {
+  ev.preventDefault();
+  console.warn('[réseau]', m);
+  if (typeof window.setSyncStatus === 'function') window.setSyncStatus('error', '🔴 Connexion au serveur impossible');
+  return;
+}
     showFatalError('Promesse rejetée : '+(ev.reason&&ev.reason.message?ev.reason.message:ev.reason));
   });
   window.__showFatalError = showFatalError;
@@ -14308,7 +14315,139 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.41'; // 27-11-2026 : Vente : la liste des suggestions du Stock Entreprise occupe toute la largeur de la boîte (noms lisibles, plus d'affichage lettre par lettre) ; aucune donnée, aucun calcul, aucune synchronisation modifiés. (avant V1.40) 25-11-2026 : déconnexion / verrouillage : le dernier envoi (meilleur effort) n'affiche plus le bandeau rouge « HTTP 401 — JWT expired » ; envoi non tenté si la session est déjà expirée ; aucune donnée ni synchronisation modifiée. (avant V1.39) 19-11-2026 : Connexion : le mot de passe est désormais vérifié aussi hors ligne (empreinte locale PBKDF2, aucun blocage possible) — le verrouillage/la déconnexion ne se contournent plus en coupant le réseau ; messages d'erreur de connexion précis. Aucune synchronisation/donnée/session Supabase modifiée. (avant V1.38) 15-11-2026 : Commandes › Fournisseur : un produit n'apparaît plus qu'une seule fois dans « À commander » même si le Stock Entreprise en a deux fiches aux noms presque identiques (espace/ponctuation/casse/accents) ; quantité = cible − restant total. Aucune fiche modifiée. (avant V1.37) 15-11-2026 : Stock Entreprise ➖ : tous les produits sont corrigeables, y compris ceux venant du Stock Perso (quantité physique seulement ; capital, apport et montant dû inchangés ; historique « Correction de stock »). (avant V1.36) 13-11-2026 : (1) Stock Perso : badge « +quantité Jour date » aussi pour les produits tout juste créés ; (2) garde anti-rafraîchissement par glissement vers le bas (2e couche contre les fermetures/réouvertures). (avant V1.35) 11-11-2026 : délai de verrouillage porté à 13 HEURES d'inactivité (avant V1.34 : 13 minutes) ; (1) verrouillage automatique après 13 min d'inactivité (reconnexion demandée, données locales et synchronisation conservées) ; (2) glisser vers le bas ne déclenche plus le rafraîchissement natif du navigateur. (avant V1.33) 11-11-2026 : (1) l'onglet Activités s'affiche par défaut à chaque ouverture ; (2) Vente : suggestions des noms exacts du Stock Entreprise (recherche tolérante, quantités affichées). Aucune donnée, aucun calcul, aucune synchronisation modifiés. (avant V1.32) 23-10-2026 : CORRECTIF — la clôture ne modifie plus jamais le capital de l'entreprise (la remise à zéro Initial/Vendu du Stock Entreprise retirait du capital la valeur d'achat des quantités vendues ; cette contribution est désormais conservée dans le cumul capitalStockSupprime). (avant V1.31 : 22-10-2026 : enregistrement plus rapide — l'historique n'est plus reconstruit à chaque enregistrement (rendu paresseux, reconstruit à l'ouverture de son onglet), un appel redondant retiré dans les indicateurs, et la recherche/les opérations de Stock ne reconstruisent « À commander » que si l'onglet Commandes est affiché. (avant V1.30 : 21-10-2026 : suggestions de saisie dessinées dans la page (visibles sur les captures d'écran) au lieu de la liste native de Chrome. (avant V1.29 : 19-10-2026 : Stock Entreprise et Stock Perso : nom complet du produit sur une seule ligne (plus de « … »). (avant V1.28 : 18-10-2026 : Stock Perso, colonne Produit de la ligne TOTAL : « Dû période » = total exact de la colonne « Total dû » (suit la période et les données). (avant V1.27 : 18-10-2026 : bouton flottant semi-transparent d'accès rapide aux onglets (déplaçable, position mémorisée). (avant V1.26 : 18-10-2026 : plus de bandeau d'erreur pour l'avertissement bénin « ResizeObserver loop completed with undelivered notifications » (aucune autre modification). (avant V1.25 : 18-10-2026 : saisie semi-automatique (AutoComplete) dans toutes les boîtes de dialogue — chaque champ propose uniquement les valeurs déjà saisies dans CE MÊME champ (Activités : Ticket, Produit, Panne, Client, montants… chacun son historique ; Client d'une Activité ≠ Client d'une Commande) ; aucune donnée, calcul ni synchronisation modifiés. (avant V1.24 : 18-10-2026 : (1) Rapport — tableau « Historique clôture » entier en portrait (police ajustée sur la mesure réelle, GNF sous le nombre si l'écran est étroit, plus de dernière colonne coupée) ; (2) onglets — balayage / flèches dans l'ordre réel de la barre (Rapport et Patrimoine ne sont plus sautés), un seul onglet par geste, seul l'onglet concerné est modifié, défilement des tableaux conservé par onglet. Affichage uniquement. (avant V1.23 : 18-10-2026 : correspondance des produits — « Pochette Original A04 E » = « Pochette A04 E » (stock commun) ; « Pochette Femme / Local / Fermé … » restent distincts ; aucune ligne fusionnée ni supprimée. (avant V1.22 : 18-10-2026 : vente — le stock disponible est cumulé sur toutes les lignes identiques d'un même produit (plus de blocage si la première ligne est à 0 alors qu'une autre a du stock) ; la quantité vendue est répartie sur ces lignes, sans fusion ni suppression. (avant V1.21 : 17-10-2026 : portrait — ligne TOTAL des stocks = « Valeur : N GNF » (ajustée à la place disponible, Val. / sans libellé si étroit) ; Stock Perso : date de dernière modification sur deux lignes, masquée après 48 h. Affichage uniquement. (avant V1.20 : 17-10-2026 : portrait téléphone — aucun retour à la ligne dans Dépenses / Stock Ent. / Stock Perso (sauf les dates) ; Dépenses : « Total général » dans un emplacement fixe sous le tableau (toujours visible) ; Stocks : Initial / Vendu / Restant entièrement visibles (nom du produit raccourci « … » sur une ligne). Affichage uniquement (CSS + 2 lignes d'affichage dans rDep). (avant V1.19 : 17-10-2026 : portrait téléphone — Dépenses (Total général), Stock Entreprise et Stock Perso (Initial / Vendu / Restant) visibles sans défilement horizontal, ligne TOTAL non rognée (CSS uniquement). (avant V1.18 : onglet actif toujours visible dans la barre d'onglets (ex. « Dépenses » restait hors écran) — centrage direct de #main-nav, recalculé au démarrage et à chaque changement de taille. (avant V1.17 : 13-10-2026 : boîtes de dialogue — fermeture uniquement par leurs boutons (plus au toucher extérieur) + séparateurs de milliers dans les champs numériques (valeur exacte conservée). (avant V1.16 : Commandes › Fournisseur — libellé « Qté » remplacé par « Reste » (aucun autre changement). (avant V1.15 : Commandes › Fournisseur — « Qté : N » dans une zone fixe alignée à droite, nom raccourci (…) sur une seule ligne, affichage seul. (avant V1.14 : quantité restante à la suite du nom. (avant V1.13 : Commandes › Fournisseur — seuil 0 = aucune alerte (seuil ≥ 1 : alerte si restant ≤ seuil) ; Rapport et autres calculs inchangés. (avant V1.12 : Commandes › Fournisseur — produits sous le seuil déjà couverts par la Cmd signalés (« aucune quantité supplémentaire ») et section « Réglages Seuil / Cmd » toujours accessible (affichage uniquement). (avant V1.11 : Commandes — N° d'ordre des produits à commander cliquable : boîte Seuil / Cmd modifiable et enregistrée sans passer par le Stock Entreprise (la nouvelle Cmd remplace l'ancienne et devient la commande de référence). (avant V1.10 : performance — rendu des onglets cachés différé, mise à jour des tableaux par lignes modifiées, pré-filtres des modules d'affichage, recherche mémorisée. (avant V1.09 : responsive intégral (cartes KPI Associé/Visiteur, boutons de boîtes de dialogue à 150 % de texte). (avant V1.08 : N° d'ordre du Stock Entreprise cliquable (= ✏️) ; réactivité : règles CSS :has() coûteuses remplacées (recalcul de style global évité), réglage de hauteur sans remesure inutile. (avant V1.07 : lignes de totaux stables au défilement vertical (plus de remontée ni de vide en bas quand la barre de recherche se replie) ; affichage uniquement. Avant : boîte « Affichage » entièrement repensée (cartes Texte / Onglets / Thème / Langue, curseurs remplis, aperçus en direct, thèmes en vignettes, deux colonnes sur grand écran) ; mêmes réglages, mêmes fonctions ; affichage uniquement. Avant : badge d'état de l'en-tête sur une ligne (tronqué « … », texte complet en infobulle) avec rangée de boutons toujours accessible ; lignes de totaux qui passent à la ligne sur très petit écran (280 px, texte 150 %) au lieu de dépasser ; affichage uniquement. Avant : barre supérieure (en-tête + onglets) fixe — la page ne défile plus horizontalement ; boutons d'ajout (« + Nouv. », « + Entrée », « Ajouter dette », « + Commande »…) toujours entièrement visibles : les barres d'outils passent à la ligne au lieu de déborder (portrait/paysage, texte jusqu'à 150 %) ; affichage uniquement. Avant : boîte « Affichage » compacte et de taille fixe (ne grandit plus avec la taille du texte / des onglets) ; affichage uniquement. Avant : V1.02 — impression PDF du compte Visiteur — montants plus grands et en gras, Total des avoirs très en évidence, une seule page A4 (mise en page uniquement). Avant : V1.01 — comptes Associé et Visiteur — la rangée d'actions de l'Administrateur (« Paiement partiel », « ⋯ », « Imprimer » du tableau de bord…) n'est plus jamais affichée (elle reprenait les boutons du dernier onglet Admin actif sur le même appareil) ; tableau Visiteur : jour et date sur une seule ligne ; affichage uniquement.)
+var APP_VERSION = 'V1.45'; // Règle « À vérifier » partagée entre téléphones
+/* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
+var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
+var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
+var AV_MONTANTS = ['apayer','paye','montant']; // liés à des totaux : à corriger avec ✏️, jamais remplacés ici
+function avLire(k){ try{ return JSON.parse(localStorage.getItem(k)) || {}; }catch(e){ return {}; } }
+function avSimple(v){ // majuscules, espaces et « 1 000 » / 1000 ne sont pas des différences
+  var t = String(v == null ? '' : v).normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
+  var n = t.replace(/ /g,'');
+  return /^-?\d+([.,]\d+)?$/.test(n) && !/^0\d/.test(n) ? String(Number(n.replace(',','.'))) : t;
+}
+function avVerifier(avant, serveur, resultat){
+  try{
+    var base = avLire('av_base2'), conflits = avLire('av_conflits');
+    AV_LISTES.forEach(function(l){
+      var index = function(o){ var m = {}; ((o && o[l]) || []).forEach(function(x){ if(x && x.id != null) m[x.id] = x; }); return m; };
+      var A = index(avant), S = index(serveur), R = index(resultat);
+      Object.keys(R).forEach(function(id){
+        AV_CHAMPS.forEach(function(c){
+          if(!(c in R[id])) return;
+          var cle = l+'|'+id+'|'+c, b = base[cle], r = avSimple(R[id][c]);
+          if(A[id] && S[id] && b !== undefined){
+            var a = avSimple(A[id][c]), s = avSimple(S[id][c]);
+            var autre = (r === a ? S[id][c] : A[id][c]);
+            if(a !== s && a !== b && s !== b && r === '' && avSimple(autre) !== ''){ // un côté vide : garder la valeur remplie
+              R[id][c] = autre; R[id]._localTouchedAt = Date.now(); r = avSimple(autre);
+            }
+            else if(a !== s && a !== b && s !== b && a !== '' && s !== '')
+              conflits[cle] = { l:l, id:id, c:c, gardee:R[id][c], ecartee:(r === a ? S[id][c] : A[id][c]),
+                titre: R[id].desig || R[id].nom || R[id].client || R[id].description || id };
+          }
+          base[cle] = r;
+        });
+      });
+    });
+    Object.keys(conflits).forEach(function(cle){ // retirer les alertes devenues sans objet
+      var k = conflits[cle], liste = resultat && resultat[k.l];
+      if(!liste || k.distant) return; // venu d'un autre téléphone : le serveur fait foi
+      var x = liste.filter(function(i){ return String(i.id) === String(k.id); })[0];
+      if(!x || avSimple(x[k.c]) !== avSimple(k.gardee)) delete conflits[cle];
+    });
+    localStorage.setItem('av_base2', JSON.stringify(base));
+    localStorage.setItem('av_conflits', JSON.stringify(conflits));
+  }catch(e){ console.warn('[à vérifier]', e); }
+  setTimeout(function(){ avPastille(); avPartager(); }, 0);
+}
+function avTrancher(cle, prendreEcartee){
+  var conflits = avLire('av_conflits'), k = conflits[cle];
+  if(!k) return false;
+  if(prendreEcartee){
+    var x = (D[k.l] || []).filter(function(i){ return String(i.id) === String(k.id); })[0];
+    if(!x){ alert('Cet élément n\'existe plus.'); return false; }
+    x[k.c] = k.ecartee; x._localTouchedAt = Date.now();
+    save(); renderAll();
+  }
+  if(k.envoye) avRequete('?id=eq.' + encodeURIComponent(avIdDistant(cle, k)), { method:'DELETE' }).catch(function(){});
+  delete conflits[cle];
+  localStorage.setItem('av_conflits', JSON.stringify(conflits));
+  avPastille();
+  return true;
+}
+/* Partage entre téléphones (table a_verifier). Sans table ou sans réseau : la règle reste locale. */
+function avIdDistant(cle, k){ return cle + '|' + avSimple(k.ecartee); }
+function avRequete(suite, options){
+  if(!navigator.onLine || !SUPABASE_CONFIG.enabled || jetonActuel() === SUPABASE_CONFIG.anonKey) return Promise.reject(new Error('hors ligne'));
+  options = options || {};
+  options.headers = { apikey: SUPABASE_CONFIG.anonKey, Authorization: 'Bearer ' + jetonActuel(), 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+  return fetch(SUPABASE_CONFIG.url + '/rest/v1/a_verifier' + suite, options);
+}
+function avPartager(){
+  var conflits = avLire('av_conflits');
+  var envois = Object.keys(conflits).filter(function(c){ return !conflits[c].envoye; }).map(function(cle){
+    var k = conflits[cle];
+    return avRequete('', { method:'POST', body: JSON.stringify({ id: avIdDistant(cle, k), cle: cle, data: k }) }).then(function(r){
+      if(!r.ok && r.status !== 409) return; // 409 = déjà envoyé
+      var c = avLire('av_conflits'); if(c[cle]){ c[cle].envoye = true; localStorage.setItem('av_conflits', JSON.stringify(c)); }
+    }).catch(function(){});
+  });
+  return Promise.all(envois).then(avRecevoir);
+}
+function avRecevoir(){
+  if(sessionStorage.getItem('bpro_role') !== 'admin') return Promise.resolve();
+  return avRequete('?select=cle,data').then(function(r){ return r.ok ? r.json() : null; }).then(function(lignes){
+    if(!lignes) return;
+    var c = avLire('av_conflits'), presents = {};
+    lignes.forEach(function(x){
+      presents[x.cle] = true;
+      if(!c[x.cle]){ c[x.cle] = x.data; c[x.cle].distant = true; c[x.cle].envoye = true; }
+    });
+    Object.keys(c).forEach(function(cle){ if(c[cle].distant && !presents[cle]) delete c[cle]; });
+    localStorage.setItem('av_conflits', JSON.stringify(c)); avPastille();
+  }).catch(function(){});
+}
+setInterval(function(){ if(!document.hidden) avPartager(); }, 60000);
+window.addEventListener('online', function(){ avPartager(); });
+function avPastille(){
+  var p = document.getElementById('av-pastille'), cles = Object.keys(avLire('av_conflits'));
+  if(!cles.length || sessionStorage.getItem('bpro_role') !== 'admin'){ if(p) p.remove(); return; }
+  if(!p){
+    p = document.createElement('button'); p.id = 'av-pastille'; p.type = 'button';
+    p.style.cssText = 'position:fixed;left:10px;bottom:70px;z-index:9000;padding:8px 14px;border:0;border-radius:20px;background:#f5c842;color:#222;font-weight:700';
+    document.body.appendChild(p);
+  }
+  p.textContent = '⚠️ À vérifier : ' + cles.length;
+  p.onclick = function(){
+    var conflits = avLire('av_conflits'), d = document.createElement('dialog');
+    var bouton = function(texte, action){ var b = document.createElement('button'); b.type = 'button'; b.textContent = texte; b.style.cssText = 'margin:4px;padding:8px 12px'; b.onclick = action; return b; };
+    Object.keys(conflits).forEach(function(cle){
+      var k = conflits[cle], ligne = document.createElement('p');
+      ligne.append(k.titre + ' (' + k.c + ')', document.createElement('br'),
+        bouton('Garder : ' + k.gardee, function(){ if(avTrancher(cle, false)) ligne.remove(); }),
+        AV_MONTANTS.indexOf(k.c) < 0
+          ? bouton('Prendre : ' + k.ecartee, function(){ if(avTrancher(cle, true)) ligne.remove(); })
+          : document.createTextNode(' Autre montant : ' + k.ecartee + ' (si c\'est le bon, corrigez avec ✏️)'));
+      d.appendChild(ligne);
+    });
+    d.appendChild(bouton('Fermer', function(){ d.close(); }));
+    d.onclose = function(){ d.remove(); };
+    document.body.appendChild(d); d.showModal();
+  };
+}
+var _avFusion = mergeAppData;
+mergeAppData = function(cloudData, localData){
+  var avant = JSON.parse(JSON.stringify(localData || {})), serveur = JSON.parse(JSON.stringify(cloudData || {}));
+  var resultat = _avFusion.apply(this, arguments);
+  avVerifier(avant, serveur, resultat);
+  return resultat;
+};
+var _avTables = chargerActivitesEtStockDepuisTables;
+chargerActivitesEtStockDepuisTables = function(){
+  var avant = JSON.parse(JSON.stringify(D || {}));
+  return _avTables.apply(this, arguments).then(function(r){ avVerifier(avant, D, D); return r; });
+};
 var APP_VERSION_DATE = '2026-11-27T19:00:00'; // Date/heure exacte de la mise à jour V0.19 — NE PAS mettre à jour automatiquement (pas de new Date()) : à modifier manuellement uniquement lors d'une nouvelle mise à jour réellement publiée.
 
 /* ===== V0.82 — OBSERVATEUR UNIQUE DES TABLEAUX (AFFICHAGE UNIQUEMENT) =====
@@ -16095,7 +16234,53 @@ function supabaseSignIn(email, password){
     return res.json().then(function(body){ return { ok: res.ok, status: res.status, body: body }; });
   });
 }
+var _renouvellements = {};
 function supabaseRefreshToken(refreshToken){
+  if (!_renouvellements[refreshToken]) {
+    var p = _demanderNouveauJeton(refreshToken);
+    _renouvellements[refreshToken] = p;
+    var liberer = function(){ delete _renouvellements[refreshToken]; };
+    p.then(liberer, liberer);
+  }
+  return _renouvellements[refreshToken];
+}
+function _emailDuJeton(t){
+  try { return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email; } catch(e) { return null; }
+}
+/* Si le serveur répond « 401 JWT expired » : renouveler la session du même compte, puis rejouer la requête une fois. */
+(function(){
+  var fetchOrigine = window.fetch.bind(window);
+  window.fetch = function(url, options){
+    return fetchOrigine(url, options).then(function(res){
+      var h = options && options.headers;
+      if (res.status !== 401 || !h || !h.Authorization || String(url).indexOf(SUPABASE_CONFIG.url + '/rest/') !== 0) return res;
+      return res.clone().text().then(function(texte){
+        if (!/JWT expired/i.test(texte)) return res;
+        var ancien = h.Authorization.replace('Bearer ', '');
+        var s = getSessionPourEmail(_emailDuJeton(ancien)) || getSession();
+        var email = _emailDuJeton(ancien);
+        if (!s || (email && _emailDuJeton(s.access_token || '') !== email)) return res;
+        function rejouer(jeton){
+          var entetes = Object.assign({}, h, { Authorization: 'Bearer ' + jeton });
+          return fetchOrigine(url, Object.assign({}, options, { headers: entetes }));
+        }
+        if (s.access_token && s.access_token !== ancien && s.expires_at > Date.now() + 60000) return rejouer(s.access_token);
+        if (!s.refresh_token) return res;
+        return supabaseRefreshToken(s.refresh_token).then(function(r){
+          if (!r.ok || !r.body || !r.body.access_token) return res;
+          s.access_token = r.body.access_token;
+          s.refresh_token = r.body.refresh_token || s.refresh_token;
+          s.expires_at = Date.now() + ((r.body.expires_in || 3600) * 1000);
+          var actif = getSession();
+          if (actif && actif.role === s.role) setSession(s);
+          else if (s.role) localStorage.setItem(SESSION_KEY + '_' + s.role, JSON.stringify(s));
+          return rejouer(s.access_token);
+        });
+      }).catch(function(){ return res; });
+    });
+  };
+})();
+function _demanderNouveauJeton(refreshToken){
   return fetch(SUPABASE_CONFIG.url + '/auth/v1/token?grant_type=refresh_token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_CONFIG.anonKey },
