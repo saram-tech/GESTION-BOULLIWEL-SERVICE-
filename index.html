@@ -14319,7 +14319,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.48'; // Anciennes versions bloquées côté serveur
+var APP_VERSION = 'V1.49'; // Un appareil en retard repart des données du serveur
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -18677,6 +18677,60 @@ function testSupabaseConnection() {
 -->
 <div id="print-area"></div>
 <script>
+/* V1.49 — APPAREIL EN RETARD : sauvegarder sa copie, repartir du serveur, ne rien envoyer avant */
+(function(){
+  var MARQUE = 'bw_derniere_synchro', COPIE = 'bw_sauvegarde_avant_maj', DELAI = 7 * 24 * 3600 * 1000;
+  var lire = function(k){ return localStorage.getItem(k); };
+  var enRetard = function(){ var t = Number(lire(MARQUE)); return !t || Date.now() - t > DELAI; };
+  var bloque = false, lus = {}, fin = null;
+  if(!lire('bpro_v3') && !lire(MARQUE)) localStorage.setItem(MARQUE, Date.now()); // installation neuve
+  if(enRetard()){
+    bloque = true;
+    if(navigator.onLine && lire('bpro_session_v2')){
+      try{
+        var cles = Object.keys(localStorage).filter(function(k){ return k !== COPIE && (k.indexOf('bpro_v3') === 0 || /attente|pending|suppr|av_sync|av_base/i.test(k)); });
+        if(cles.length){
+          var copie = {}; cles.forEach(function(k){ copie[k] = lire(k); });
+          localStorage.setItem(COPIE, JSON.stringify({ date: new Date().toISOString(), donnees: copie })); // d'abord la copie…
+          cles.forEach(function(k){ localStorage.removeItem(k); });                                        // …puis seulement l'effacement
+        }
+      }catch(e){ alert('Sauvegarde impossible (mémoire pleine). Rien n\'a été effacé ni envoyé.'); }
+    }
+  }
+  var avant = window.fetch.bind(window);
+  window.fetch = function(url, options){
+    var u = String(url), rest = u.indexOf('.supabase.co/rest/') > 0;
+    if(!rest) return avant(url, options);
+    var methode = ((options && options.method) || 'GET').toUpperCase();
+    if(bloque && methode !== 'GET' && u.indexOf('/rpc/') < 0) return Promise.reject(new TypeError('Failed to fetch'));
+    return avant(url, options).then(function(r){
+      var m = u.match(/\/rest\/v1\/(app_data|stock|activites)\?/);
+      if(r.ok && methode === 'GET' && m){
+        lus[m[1]] = true;
+        var admin = sessionStorage.getItem('bpro_role') === 'admin';
+        if(!bloque) localStorage.setItem(MARQUE, Date.now());
+        else if(!fin && lus.stock && lus.activites && (!admin || lus.app_data))
+          fin = setTimeout(function(){ bloque = false; localStorage.setItem(MARQUE, Date.now()); bouton(); }, 8000);
+      }
+      return r;
+    });
+  };
+  window.addEventListener('online', function(){ if(enRetard()){ bloque = true; location.reload(); } });
+  function bouton(){
+    if(!lire(COPIE) || document.getElementById('bw-copie') || sessionStorage.getItem('bpro_copie_vue')) return;
+    var b = document.createElement('button'); b.id = 'bw-copie'; b.type = 'button';
+    b.textContent = '💾 Télécharger l\'ancienne copie (à consulter, ne pas importer)';
+    b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:120px;z-index:9001;padding:10px;border-radius:12px;border:0;background:#f5c842;color:#222;font-weight:700';
+    b.onclick = function(){
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lire(COPIE)], {type:'application/json'}));
+      a.download = 'ancienne-copie.json'; a.click(); sessionStorage.setItem('bpro_copie_vue','1'); b.remove();
+    };
+    document.body.appendChild(b);
+  }
+  document.addEventListener('DOMContentLoaded', function(){ if(!bloque) bouton(); });
+})();
+</script>
+<script>
 /* ===== V0.51 — Ajustement des zones de saisie : chaque zone affiche l'intégralité de son contenu (affichage uniquement) =====
    Aucune valeur n'est lue pour être modifiée, aucune donnée ni logique métier touchée : le module mesure seulement le texte
    présent dans chaque zone (.fg) et règle sa largeur minimale (ou sa hauteur pour les zones multilignes). Si le texte dépasse
@@ -18851,7 +18905,7 @@ function testSupabaseConnection() {
   window.fetch = function(url, options){
     if(String(url).indexOf('.supabase.co/rest/') > 0){
       options = Object.assign({}, options);
-      options.headers = Object.assign({}, options.headers, { 'x-bw-version': '148' });
+      options.headers = Object.assign({}, options.headers, { 'x-bw-version': '149' });
     }
     return avant(url, options);
   };
