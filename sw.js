@@ -4,7 +4,7 @@
    fichier de l'app shell), incrémenter CACHE_VERSION, sinon les téléphones
    gardent l'ancienne version. */
 
-const CACHE_VERSION = 'v315'; // index.html V1.51 — sélection et suppression des conflits.
+const CACHE_VERSION = 'v316'; // index.html V1.52 — version 152 annoncée au serveur.
 const CACHE_NAME = 'boulliwel-pro-' + CACHE_VERSION;
 
 const APP_SHELL = [

@@ -14322,7 +14322,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.51'; // 27-12-2026 : conflits — sélection, suppression annulable, copie téléchargeable
+var APP_VERSION = 'V1.52'; // 27-12-2026 : annonce la version 152 au serveur
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -19048,7 +19048,7 @@ function testSupabaseConnection() {
   window.fetch = function(url, options){
     if(String(url).indexOf('.supabase.co/rest/') > 0){
       options = Object.assign({}, options);
-      options.headers = Object.assign({}, options.headers, { 'x-bw-version': '149' });
+      options.headers = Object.assign({}, options.headers, { 'x-bw-version': '152' });
     }
     return avant(url, options);
   };
