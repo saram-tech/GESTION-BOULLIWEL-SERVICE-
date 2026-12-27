@@ -14322,7 +14322,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.52'; // 27-12-2026 : annonce la version 152 au serveur
+var APP_VERSION = 'V1.53'; // 27-12-2026 : liste des éléments à vérifier compactée
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -18832,35 +18832,38 @@ function testSupabaseConnection() {
     a.href=URL.createObjectURL(new Blob([JSON.stringify({copie:J(COPIE,null),supprimes:J('bw_archive_suppr',[])})],{type:'application/json'}));
     a.download='ancienne-copie.json'; a.click();
   }
-  function btn(p,texte,action){ var b=el('button',texte,'padding:9px 12px;margin:0 8px 8px 0;border-radius:8px'); b.type='button'; b.onclick=action; p.appendChild(b); return b; }
+  function btn(p,texte,action,titre){ var b=el('button',texte,'flex:none;padding:5px 8px;margin:0;border-radius:6px;font-size:12px;line-height:18px;min-height:0'); b.type='button'; b.onclick=action; if(titre){ b.title=titre; b.setAttribute('aria-label',titre); } p.appendChild(b); return b; }
+  /* V1.53 — liste compacte : une ligne par élément */
   function panneau(){
     var v=document.getElementById('bw-conflits'), haut=v?v.scrollTop:0; if(v) v.remove();
     var c=J('bw_conflits',[]); bouton(); if(!c.length && !dernier.length) return;
-    var p=el('div','','position:fixed;inset:0;z-index:9002;overflow:auto;padding:14px 14px 60px;background:#1c2028;color:#fff'); p.id='bw-conflits';
-    btn(p,'Fermer',function(){ p.remove(); choix={}; dernier=[]; });
-    btn(p,'💾 Télécharger la copie',telecharger);
-    if(dernier.length) btn(p,'↩ Annuler la suppression ('+dernier.length+')',annuler);
+    var p=el('div','','position:fixed;inset:0;z-index:9002;overflow:auto;padding:0 6px 20px;background:#1c2028;color:#fff'); p.id='bw-conflits';
+    var h=el('div','','position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 0;background:#1c2028'); p.appendChild(h);
+    var sel=function(){ return Object.keys(choix).filter(function(k){ return choix[k]; }); };
     if(c.length){
-      var tout=el('label','','display:block;margin:6px 0 10px;font-weight:700'), ct=el('input'); ct.type='checkbox';
+      var tout=el('label','','display:flex;align-items:center;gap:4px;margin:0;font-size:12px;font-weight:700'), ct=el('input','','width:18px;height:18px;margin:0'); ct.type='checkbox';
       ct.checked=c.every(function(x){ return choix[cle(x)]; });
       ct.onchange=function(){ c.forEach(function(x){ choix[cle(x)]=ct.checked; }); panneau(); };
-      tout.appendChild(ct); tout.appendChild(el('span',' Tout sélectionner')); p.appendChild(tout);
-      var sel=function(){ return Object.keys(choix).filter(function(k){ return choix[k]; }); };
-      btn(p,'✅ Conserver la sélection',function(){ traiter(sel(),true); });
-      btn(p,'🗑 Supprimer la sélection',function(){ traiter(sel(),false); });
-      btn(p,'Tout conserver',function(){ traiter(c.map(cle),true); });
-    } else p.appendChild(el('div','Plus aucun élément à vérifier.','margin-top:10px'));
+      tout.appendChild(ct); tout.appendChild(el('span','Tout ('+c.length+')')); h.appendChild(tout);
+      btn(h,'✅ Sélection',function(){ traiter(sel(),true); },'Conserver la sélection');
+      btn(h,'🗑 Sélection',function(){ traiter(sel(),false); },'Supprimer la sélection');
+      btn(h,'✅ Tout',function(){ traiter(c.map(cle),true); },'Tout conserver');
+    } else h.appendChild(el('span','Plus rien à vérifier.','font-size:12px'));
+    btn(h,'💾',telecharger,'Télécharger la copie');
+    if(dernier.length) btn(h,'↩ '+dernier.length,annuler,'Annuler la suppression');
+    btn(h,'✖',function(){ p.remove(); choix={}; dernier=[]; },'Fermer');
     c.forEach(function(x){
-      var o=x.o, m=o.montant!==undefined?o.montant:o.apayer;
-      var b=el('div','','border:1px solid #555;border-radius:10px;padding:10px;margin-bottom:8px');
-      var l=el('label','','display:block;font-weight:700'), k=el('input'); k.type='checkbox'; k.checked=!!choix[cle(x)];
-      k.onchange=function(){ choix[cle(x)]=k.checked; };
-      l.appendChild(k); l.appendChild(el('span',' '+NOMS[x.t]+' — '+(o.desig||o.desc||o.note||o.nom||o.type||o.id))); b.appendChild(l);
-      b.appendChild(el('div',[o.date,o.heure,o.client,m!==undefined?m+' GNF':'',o.qte||o.qteInitiale?'Qté '+(o.qte||o.qteInitiale):''].filter(Boolean).join(' · '),'margin:4px 0 8px'));
-      if(fixe(x)) b.appendChild(el('div','À ressaisir à la main si nécessaire.','margin-bottom:8px'));
-      else btn(b,'✅ Conserver',function(){ traiter([cle(x)],true); });
-      btn(b,'🗑 Supprimer',function(){ traiter([cle(x)],false); });
-      p.appendChild(b);
+      var o=x.o, m=o.montant!==undefined?o.montant:o.apayer, q=o.qte||o.qteInitiale;
+      var r=el('div','','display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #444');
+      var k=el('input','','flex:none;width:18px;height:18px;margin:0'); k.type='checkbox'; k.checked=!!choix[cle(x)];
+      k.onchange=function(){ choix[cle(x)]=k.checked; }; r.appendChild(k);
+      var t=el('div','','flex:1;min-width:0;line-height:15px'); r.appendChild(t);
+      t.appendChild(el('div',String(o.desig||o.desc||o.note||o.nom||o.type||o.id),'font-size:12.5px;font-weight:700;overflow-wrap:anywhere'));
+      var d=o.date?String(o.date).split('-').reverse().slice(0,2).join('/'):'';
+      t.appendChild(el('div',[x.t==='activites'?(o.type||NOMS[x.t]):NOMS[x.t],d+(o.heure?' '+o.heure:''),m!==undefined?m+' GNF':'',q?'×'+q:'',o.client,fixe(x)?'à ressaisir':''].filter(Boolean).join(' · '),'font-size:11px;color:#bbb'));
+      if(!fixe(x)) btn(r,'✅',function(){ traiter([cle(x)],true); },'Conserver');
+      btn(r,'🗑',function(){ traiter([cle(x)],false); },'Supprimer');
+      p.appendChild(r);
     });
     document.body.appendChild(p); p.scrollTop=haut;
   }
@@ -19048,7 +19051,7 @@ function testSupabaseConnection() {
   window.fetch = function(url, options){
     if(String(url).indexOf('.supabase.co/rest/') > 0){
       options = Object.assign({}, options);
-      options.headers = Object.assign({}, options.headers, { 'x-bw-version': '152' });
+      options.headers = Object.assign({}, options.headers, { 'x-bw-version': '153' });
     }
     return avant(url, options);
   };
