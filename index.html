@@ -11734,6 +11734,9 @@ function executerCloture(){
   // dettes, sinon il devient impossible d'en saisir pour la période
   // suivante (c'était un bug : le cadenas restait actif pour toujours).
   D.detteVerrou=false;
+  // V1.50 : date et heure de clôture — toute saisie antérieure est désormais refusée à l'envoi.
+  D.clotureTS=Date.now(); localStorage.setItem('bw_cloture_ts',D.clotureTS);
+  setTimeout(syncParametresVersNouvelleTable,0);
   // IMPORTANT : save() (et non persist()) pour pousser immédiatement la
   // clôture vers le cloud — sinon la suppression reste locale et le
   // prochain appareil qui se synchronise récupère l'ancien état complet.
@@ -14319,7 +14322,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.49'; // Un appareil en retard repart des données du serveur
+var APP_VERSION = 'V1.51'; // 27-12-2026 : conflits — sélection, suppression annulable, copie téléchargeable
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -18698,36 +18701,176 @@ function testSupabaseConnection() {
     }
   }
   var avant = window.fetch.bind(window);
+  /* V1.50 — BARRIÈRE DE CLÔTURE + CONFLITS RÉELS */
+  var TYPES=['activites','depenses','dettes','paiements'];
+  var NOMS={activites:'Activité',depenses:'Dépense',dettes:'Dette',paiements:'Paiement',commandes:'Commande',perso:'Stock Perso',stock:'Stock Entreprise'};
+  var J=function(k,d){ try{ return JSON.parse(lire(k))||d; }catch(e){ return d; } };
+  var E=function(k,v){ localStorage.setItem(k,JSON.stringify(v)); };
+  var delServeur={}, vuA=0, avant=window.fetch.bind(window);
+  var admin=function(){ return sessionStorage.getItem('bpro_role')==='admin'; };
+  function get(chemin){
+    var s=getSession(); if(!s||!s.access_token) return Promise.reject(new Error('session'));
+    return supabaseTable('/rest/v1/'+chemin,{},s.access_token).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function ligneApp(){ return get('app_data?id=eq.'+encodeURIComponent(ROW_ID)+'&select=data').then(function(l){ return (l&&l[0]&&l[0].data)||{}; }); }
+  function monter(t){ if(Number(t)>Number(lire('bw_cloture_ts')||0)) localStorage.setItem('bw_cloture_ts',Number(t)); }
+  function majCloture(){
+    if(Date.now()-vuA<20000) return Promise.resolve();
+    var p=[get('parametres?select=vis_associe&id=eq.1').then(function(l){ monter(l&&l[0]&&l[0].vis_associe&&l[0].vis_associe._clotureTS); })];
+    if(admin()) p.push(ligneApp().then(function(d){ monter(d.clotureTS); delServeur=d._del||{}; }));
+    return Promise.all(p).then(function(){ vuA=Date.now(); }).catch(function(){});
+  }
+  function ajouterConflit(t,o){
+    var c=J('bw_conflits',[]);
+    if(!c.some(function(x){ return x.t===t && String(x.o.id)===String(o.id); })){ c.push({t:t,o:o}); E('bw_conflits',c); }
+  }
+  function purger(){
+    var ts=Number(lire('bw_cloture_ts')||0); if(!ts) return;
+    var envoyes=J('bw_envoyes',{}), archive=J('bw_archive_cloture',[]), n=0;
+    TYPES.forEach(function(t){
+      D[t]=(D[t]||[]).filter(function(x){
+        if(!(Number(x.id)<ts)) return true;
+        n++;
+        var deja=[envoyes[t],delServeur[t],D._del&&D._del[t]].some(function(l){ return l&&l.map(String).indexOf(String(x.id))>-1; });
+        if(deja) archive.push({t:t,o:x}); else ajouterConflit(t,x);
+        return false;
+      });
+    });
+    if(n){ E('bw_archive_cloture',archive.slice(-300)); persist(); renderAll(); bouton(); }
+  }
   window.fetch = function(url, options){
     var u = String(url), rest = u.indexOf('.supabase.co/rest/') > 0;
     if(!rest) return avant(url, options);
     var methode = ((options && options.method) || 'GET').toUpperCase();
     if(bloque && methode !== 'GET' && u.indexOf('/rpc/') < 0) return Promise.reject(new TypeError('Failed to fetch'));
+    var w = methode==='POST' && u.match(/\/rest\/v1\/(app_data|activites|depenses|dettes|paiements|parametres)(\?|$)/);
+    if(w) return majCloture().then(function(){
+      var t=w[1], ts=Number(lire('bw_cloture_ts')||0), corps, ids=[];
+      try{ corps=JSON.parse(options.body); }catch(e){ return avant(url, options); }
+      if(ts){
+        purger();
+        if(t==='parametres'){ corps.vis_associe=Object.assign({},corps.vis_associe,{_clotureTS:ts}); }
+        else if(t==='app_data'){ var d=Object.assign({},corps.data,{clotureTS:ts}); TYPES.forEach(function(k){ if(d[k]) d[k]=d[k].filter(function(x){ return !(Number(x.id)<ts); }); }); corps.data=d; }
+        else { corps=[].concat(corps).filter(function(r){ return !(Number(r.id)<ts); }); if(!corps.length) return new Response('[]',{status:201}); }
+        options=Object.assign({},options,{body:JSON.stringify(corps)});
+      }
+      if(TYPES.indexOf(t)>-1) ids=[].concat(corps).map(function(r){ return r.id; });
+      return avant(url, options).then(function(r){
+        if(r.ok && ids.length){ var e=J('bw_envoyes',{}); e[t]=Array.from(new Set((e[t]||[]).concat(ids))).slice(-3000); E('bw_envoyes',e); }
+        return r;
+      });
+    });
     return avant(url, options).then(function(r){
       var m = u.match(/\/rest\/v1\/(app_data|stock|activites)\?/);
       if(r.ok && methode === 'GET' && m){
         lus[m[1]] = true;
-        var admin = sessionStorage.getItem('bpro_role') === 'admin';
         if(!bloque) localStorage.setItem(MARQUE, Date.now());
-        else if(!fin && lus.stock && lus.activites && (!admin || lus.app_data))
-          fin = setTimeout(function(){ bloque = false; localStorage.setItem(MARQUE, Date.now()); bouton(); }, 8000);
+        else if(!fin && lus.stock && lus.activites && (!admin() || lus.app_data))
+          fin = setTimeout(function(){ bloque = false; localStorage.setItem(MARQUE, Date.now()); analyser(); }, 8000);
       }
       return r;
     });
   };
   window.addEventListener('online', function(){ if(enRetard()){ bloque = true; location.reload(); } });
-  function bouton(){
-    if(!lire(COPIE) || document.getElementById('bw-copie') || sessionStorage.getItem('bpro_copie_vue')) return;
-    var b = document.createElement('button'); b.id = 'bw-copie'; b.type = 'button';
-    b.textContent = '💾 Télécharger l\'ancienne copie (à consulter, ne pas importer)';
-    b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:120px;z-index:9001;padding:10px;border-radius:12px;border:0;background:#f5c842;color:#222;font-weight:700';
-    b.onclick = function(){
-      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lire(COPIE)], {type:'application/json'}));
-      a.download = 'ancienne-copie.json'; a.click(); sessionStorage.setItem('bpro_copie_vue','1'); b.remove();
-    };
-    document.body.appendChild(b);
+  /* Compare l'ancienne copie au serveur : seuls les éléments jamais reçus sont des conflits. La copie n'est pas effacée. */
+  function analyser(){
+    var c=J(COPIE,null);
+    if(!c || lire('bw_copie_traitee')===c.date || !navigator.onLine){ bouton(); return; }
+    var vieux; try{ vieux=JSON.parse(c.donnees.bpro_v3||'{}'); }catch(e){ return; }
+    var types=admin()?TYPES.concat(['commandes','perso','stock']):['activites'];
+    (admin()?ligneApp():Promise.resolve({})).then(function(app){
+      return Promise.all(types.map(function(t){
+        var liste=(vieux[t]||[]).filter(function(x){
+          var id=String(x.id), dans=function(l){ return (l||[]).some(function(y){ return String(y&&y.id!==undefined?y.id:y)===id; }); };
+          return !dans(app[t]) && !dans(app._del&&app._del[t]) && !dans((J('bw_envoyes',{}))[t]);
+        });
+        if(!liste.length || t==='commandes' || t==='perso') return {t:t,l:liste};
+        var lots=[]; for(var i=0;i<liste.length;i+=100) lots.push(liste.slice(i,i+100));
+        return Promise.all(lots.map(function(l){ return get(t+'?select=id&id=in.('+l.map(function(x){ return x.id; }).join(',')+')'); })).then(function(res){
+          var la={}; res.forEach(function(r){ r.forEach(function(x){ la[x.id]=1; }); });
+          return {t:t,l:liste.filter(function(x){ return !la[x.id]; })};
+        });
+      }));
+    }).then(function(res){
+      res.forEach(function(g){ g.l.forEach(function(o){ ajouterConflit(g.t,o); }); });
+      localStorage.setItem('bw_copie_traitee',c.date); bouton();
+    }).catch(function(e){ console.warn('[conflits] vérification reportée', e); });
   }
-  document.addEventListener('DOMContentLoaded', function(){ if(!bloque) bouton(); });
+  function el(tag,texte,style){ var e=document.createElement(tag); if(texte) e.textContent=texte; if(style) e.style.cssText=style; return e; }
+  /* V1.51 — sélection multiple, suppression archivée et annulable, copie téléchargeable */
+  var cle=function(x){ return x.t+':'+x.o.id; }, choix={}, dernier=[];
+  var fixe=function(x){ return x.t==='perso'||x.t==='stock'; };
+  function traiter(cles,garder){
+    var c=J('bw_conflits',[]), lot=c.filter(function(x){ return cles.indexOf(cle(x))>-1 && !(garder&&fixe(x)); });
+    if(!lot.length){ alert('Aucun élément '+(garder?'pouvant être conservé ':'')+'sélectionné.'); return; }
+    var total=lot.reduce(function(n,x){ return n+(Number(x.o.montant!==undefined?x.o.montant:x.o.apayer)||0); },0);
+    if(!confirm((garder?'Conserver ':'SUPPRIMER ')+lot.length+' élément(s)'+(total?' — total '+total+' GNF':'')+' ?')) return;
+    var base=Date.now();
+    if(!garder){ E('bw_archive_suppr',J('bw_archive_suppr',[]).concat(lot).slice(-500)); dernier=lot; }
+    lot.forEach(function(x,i){
+      if(garder){
+        var o=Object.assign({},x.o); if(TYPES.indexOf(x.t)>-1) o.id=base+i; // identifiant neuf : passe la barrière de clôture
+        D[x.t]=(D[x.t]||[]).concat([o]);
+      } else markDeleted(x.t,x.o.id);
+      delete choix[cle(x)];
+    });
+    var faits=lot.map(cle);
+    E('bw_conflits',c.filter(function(x){ return faits.indexOf(cle(x))<0; })); save(); renderAll(); panneau();
+  }
+  function annuler(){
+    if(!dernier.length) return;
+    var faits=dernier.map(cle);
+    dernier.forEach(function(x){
+      if(D._del&&D._del[x.t]) D._del[x.t]=D._del[x.t].filter(function(id){ return String(id)!==String(x.o.id); });
+      ajouterConflit(x.t,x.o);
+    });
+    E('bw_archive_suppr',J('bw_archive_suppr',[]).filter(function(x){ return faits.indexOf(cle(x))<0; }));
+    dernier=[]; save(); renderAll(); bouton(); panneau();
+  }
+  function telecharger(){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({copie:J(COPIE,null),supprimes:J('bw_archive_suppr',[])})],{type:'application/json'}));
+    a.download='ancienne-copie.json'; a.click();
+  }
+  function btn(p,texte,action){ var b=el('button',texte,'padding:9px 12px;margin:0 8px 8px 0;border-radius:8px'); b.type='button'; b.onclick=action; p.appendChild(b); return b; }
+  function panneau(){
+    var v=document.getElementById('bw-conflits'), haut=v?v.scrollTop:0; if(v) v.remove();
+    var c=J('bw_conflits',[]); bouton(); if(!c.length && !dernier.length) return;
+    var p=el('div','','position:fixed;inset:0;z-index:9002;overflow:auto;padding:14px 14px 60px;background:#1c2028;color:#fff'); p.id='bw-conflits';
+    btn(p,'Fermer',function(){ p.remove(); choix={}; dernier=[]; });
+    btn(p,'💾 Télécharger la copie',telecharger);
+    if(dernier.length) btn(p,'↩ Annuler la suppression ('+dernier.length+')',annuler);
+    if(c.length){
+      var tout=el('label','','display:block;margin:6px 0 10px;font-weight:700'), ct=el('input'); ct.type='checkbox';
+      ct.checked=c.every(function(x){ return choix[cle(x)]; });
+      ct.onchange=function(){ c.forEach(function(x){ choix[cle(x)]=ct.checked; }); panneau(); };
+      tout.appendChild(ct); tout.appendChild(el('span',' Tout sélectionner')); p.appendChild(tout);
+      var sel=function(){ return Object.keys(choix).filter(function(k){ return choix[k]; }); };
+      btn(p,'✅ Conserver la sélection',function(){ traiter(sel(),true); });
+      btn(p,'🗑 Supprimer la sélection',function(){ traiter(sel(),false); });
+      btn(p,'Tout conserver',function(){ traiter(c.map(cle),true); });
+    } else p.appendChild(el('div','Plus aucun élément à vérifier.','margin-top:10px'));
+    c.forEach(function(x){
+      var o=x.o, m=o.montant!==undefined?o.montant:o.apayer;
+      var b=el('div','','border:1px solid #555;border-radius:10px;padding:10px;margin-bottom:8px');
+      var l=el('label','','display:block;font-weight:700'), k=el('input'); k.type='checkbox'; k.checked=!!choix[cle(x)];
+      k.onchange=function(){ choix[cle(x)]=k.checked; };
+      l.appendChild(k); l.appendChild(el('span',' '+NOMS[x.t]+' — '+(o.desig||o.desc||o.note||o.nom||o.type||o.id))); b.appendChild(l);
+      b.appendChild(el('div',[o.date,o.heure,o.client,m!==undefined?m+' GNF':'',o.qte||o.qteInitiale?'Qté '+(o.qte||o.qteInitiale):''].filter(Boolean).join(' · '),'margin:4px 0 8px'));
+      if(fixe(x)) b.appendChild(el('div','À ressaisir à la main si nécessaire.','margin-bottom:8px'));
+      else btn(b,'✅ Conserver',function(){ traiter([cle(x)],true); });
+      btn(b,'🗑 Supprimer',function(){ traiter([cle(x)],false); });
+      p.appendChild(b);
+    });
+    document.body.appendChild(p); p.scrollTop=haut;
+  }
+  function bouton(){
+    var n=J('bw_conflits',[]).length, b=document.getElementById('bw-copie');
+    if(!n){ if(b) b.remove(); return; }
+    if(!b){ b=el('button','','position:fixed;left:10px;right:10px;bottom:120px;z-index:9001;padding:10px;border-radius:12px;border:0;background:#f5c842;color:#222;font-weight:700'); b.id='bw-copie'; b.type='button'; b.onclick=panneau; document.body.appendChild(b); }
+    b.textContent='⚠️ '+n+' élément(s) non envoyé(s) — à vérifier';
+  }
+  document.addEventListener('DOMContentLoaded', function(){ if(!bloque) setTimeout(analyser,4000); });
 })();
 </script>
 <script>
