@@ -4,7 +4,7 @@
    fichier de l'app shell), incrémenter CACHE_VERSION, sinon les téléphones
    gardent l'ancienne version. */
 
-const CACHE_VERSION = 'v320'; // index.html V1.56 — réglages de visibilité préservés.
+const CACHE_VERSION = 'v329'; // index.html V1.65 — règle appliquée à prix d'achat × quantité.
 const CACHE_NAME = 'boulliwel-pro-' + CACHE_VERSION;
 
 const APP_SHELL = [

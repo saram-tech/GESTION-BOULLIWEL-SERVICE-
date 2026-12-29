@@ -2412,9 +2412,9 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
       <div class="fg" id="fg-a-panne"><label id="lbl-a-panne">Panne</label><textarea id="a-panne" placeholder="" rows="1"></textarea></div>
     </div>
     <div class="fr">
-      <div class="fg" id="fg-a-achat"><label>Prix achat</label><input type="number" id="a-achat" placeholder="0" oninput="pAct()"></div>
-      <div class="fg" id="fg-a-qte"><label>Qté</label><input type="number" id="a-qte" placeholder="1" min="1" value="1" oninput="pAct()"></div>
-      <div class="fg"><label id="lbl-a-apayer">À payer</label><input type="number" id="a-apayer" placeholder="0" min="0" oninput="pAct()"></div>
+      <div class="fg" id="fg-a-achat"><label>Prix achat</label><input type="number" tabindex="-1" id="a-achat" placeholder="0" oninput="pAct()"></div>
+      <div class="fg" id="fg-a-qte"><label>Qté</label><input type="number" tabindex="-1" id="a-qte" placeholder="1" min="1" value="1" oninput="pAct()"></div>
+      <div class="fg"><label id="lbl-a-apayer">À payer</label><input type="number" tabindex="-1" id="a-apayer" placeholder="0" min="0" oninput="pAct()"></div>
     </div>
     <div class="fr">
       <div class="fg"><label>Payé</label><input type="number" id="a-paye" placeholder="0" oninput="pAct()"></div>
@@ -4156,7 +4156,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeAllMM
 document.addEventListener('touchstart', function(e){
   var a = document.activeElement;
   if(a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA') && a!==e.target &&
-     e.target.closest && !e.target.closest('input,textarea,select,.bw-ac-pop')){
+     e.target.closest && !e.target.closest('input,textarea,select,.bw-ac-pop,.ov')){
     a.blur();
   }
 }, {capture:true, passive:true});
@@ -9251,6 +9251,11 @@ function enrAct(){
   var apayer=fl('a-apayer'),paye=fl('a-paye');
   var ticket=v('a-ticket').trim(),panne=v('a-panne').trim(),client=v('a-client').trim();
   var elDate=document.getElementById('a-date'), elDesig=document.getElementById('a-desig');
+  if(apayer>0 && paye>apayer){ notif('⚠️ Payé ne doit pas dépasser À payer.',6000); return; }
+  var cout=achat*qte, montant=Math.max(apayer,paye);
+  var lim=(apayer>0 || !(achat>=1)) ? 0 : String(Math.floor(achat*qte)).length+1;
+  if(lim && paye>=Math.pow(10,lim)){ notif('⚠️ Payé : '+lim+' chiffres au maximum pour ce coût d\'achat.',6000); return; }
+  if(apayer>0 && cout>0 && montant>3*cout && !confirm('Montant inhabituel : '+fmt(montant)+' pour un coût d\'achat de '+fmt(cout)+'.\nConfirmer ?')) return;
   elDate.classList.remove('input-error'); elDesig.classList.remove('input-error');
   if(!date||!desig){
     notif('⚠️ Date et désignation obligatoires');
@@ -9469,11 +9474,16 @@ function qteACommander(s){ if(!alerteFournisseur(s)) return 0; var c=parseInt(s.
    stock, ni commande réduite à une seule fiche). Produit à une seule fiche : résultat strictement identique à avant. Affichage/envoi seulement :
    aucune fiche de stock n'est lue autrement, modifiée, fusionnée ni supprimée ; chaque fiche reste modifiable dans « Réglages Seuil / Cmd ». */
 function cmdEffectiveStock(s){ var c=parseInt(s.cmd)||0; if(c<=0){ var _t=seuilStock(s); c=Math.max((_t>0?_t:3)*3,10); } return c; }
+function _cleProdCmd(s){
+  var brut=_cleNomCmd(s.nom), c=String(s.categorie||'').trim();
+  if(!c) (D.stock||[]).some(function(x){ if(x && x.nom && x.categorie && _cleNomCmd(x.nom)===brut){ c=String(x.categorie).trim(); return true; } return false; });
+  return c ? (_cleNomCmd(c+' '+_sansPrefixeCat(s.nom,c))||brut) : brut;
+}
 function listeACommander(){
   var stock=(D.stock||[]), groupes={}, r=[], i, s, k;
-  for(i=0;i<stock.length;i++){ s=stock[i]; if(!s||!s.nom) continue; k=_cleNomCmd(s.nom); if(!k) k='#'+s.id; (groupes[k]||(groupes[k]=[])).push(s); }
+  for(i=0;i<stock.length;i++){ s=stock[i]; if(!s||!s.nom) continue; k=_cleProdCmd(s); if(!k) k='#'+s.id; (groupes[k]||(groupes[k]=[])).push(s); }
   for(i=0;i<stock.length;i++){
-    s=stock[i]; if(!s||!s.nom) continue; k=_cleNomCmd(s.nom); if(!k) k='#'+s.id;
+    s=stock[i]; if(!s||!s.nom) continue; k=_cleProdCmd(s); if(!k) k='#'+s.id;
     var g=groupes[k];
     if(g.length===1){ var q=qteACommander(s); if(q>0) r.push({s:s,qte:q}); continue; }   /* cas normal : comportement d'avant */
     var alertes=g.filter(function(x){ return qteACommander(x)>0; });
@@ -9657,6 +9667,7 @@ function enrSeuilCmd(){
   var seuil=(brut===''?null:Math.max(0,parseInt(brut,10)||0));
   var avSeuil=s.seuil, avCmd=s.cmd;
   s.seuil=seuil; s.cmd=cmd; s._localTouchedAt=Date.now();
+  var _kc=_cleProdCmd(s); if(_kc) (D.stock||[]).forEach(function(x){ if(x && x!==s && x.nom && _cleProdCmd(x)===_kc && parseInt(x.cmd)!==cmd){ x.cmd=cmd; x._localTouchedAt=Date.now(); } });
   if(avSeuil!==seuil || parseInt(avCmd)!==cmd) ah('stock','Modif seuil/cmd: '+s.nom+' (seuil '+(seuil===null?'—':seuil)+', cmd '+cmd+')',0,td());
   save(); cm('mcs'); notif('✅ Seuil / Cmd enregistrés: '+s.nom);
 }
@@ -12369,9 +12380,10 @@ function rHisto(){
   var tc={activite:'bbr',stock:'bgr',depense:'bdr',paiement:'bor',dette:'bnr',perso:'bpr',commande:'btr'};
   var html='';
   items.forEach(function(i,idx){
-    html+='<tr><td style="color:var(--tx3)">'+(idx+1)+'</td><td>'+fmtDateHeure(i.date,i.heure)+'</td><td><span class="badge '+(tc[i.type]||'bbr')+'">'+i.type+'</span></td><td>'+echap(i.desc)+'</td><td>'+(i.montant?fmt(i.montant):'—')+'</td></tr>';
+    html+='<tr><td style="color:var(--tx3)">'+(idx+1)+'</td><td>'+fmtDateHeure(i.date,i.heure)+'</td><td><span class="badge '+(tc[i.type]||'bbr')+'">'+i.type+'</span></td><td>'+echap(i.desc)+'</td><td>'+(i.montant?fmt(i.montant):'—')+'</td><td class="no-print" style="text-align:right"><input type="checkbox" class="bw-sel" data-liste="histo" data-id="'+i.id+'"'+(bwSel.histo[i.id]?' checked':'')+' style="width:22px;height:22px" aria-label="Sélectionner"></td></tr>';
   });
   tb.innerHTML=html;
+  var tr=tb.parentNode.querySelector('thead tr'); if(tr && !tr.querySelector('.bw-th')){ var th=document.createElement('th'); th.className='bw-th no-print'; tr.appendChild(th); }
 }
 /**
  * Rapport des activités (Administrateur) — réutilise D.activites déjà
@@ -12591,7 +12603,7 @@ function rCorbeille(){
   items.forEach(function(c){
     html+='<div class="ci">';
     html+='<div style="color:var(--tx2)"><span class="badge '+(tc[c.type]||'bgg')+'" style="margin-right:6px">'+c.type+'</span><strong>'+c.label+'</strong> <span style="font-size:.7rem;color:var(--tx3)">— '+fmtDateJour(c.date)+(c.heure?' '+c.heure:'')+'</span></div>';
-    html+='<div style="display:flex;gap:5px"><button class="btn bs bxs" onclick="restaurer('+c.id+')">Restaurer</button><button class="btn bd bxs" onclick="suppDef('+c.id+')">Suppr. déf.</button></div>';
+    html+='<div style="display:flex;gap:5px"><button class="btn bs bxs" onclick="restaurer('+c.id+')">Restaurer</button><button class="btn bd bxs" onclick="suppDef('+c.id+')">Suppr. déf.</button><input type="checkbox" class="bw-sel" data-liste="corbeille" data-id="'+c.id+'"'+(bwSel.corbeille[c.id]?' checked':'')+' style="width:22px;height:22px;margin-left:8px" aria-label="Sélectionner"></div>';
     html+='</div>';
   });
   el.innerHTML=html;
@@ -14323,7 +14335,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.56'; // 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
+var APP_VERSION = 'V1.65'; // 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -19081,6 +19093,118 @@ function testSupabaseConnection() {
     }
     return avant(url, options);
   };
+})();
+</script>
+<script>
+/* V1.57 : choix du type avant « Nouvelle activité » + passage automatique du curseur */
+(function(){
+var CH={ma:['a-desig','a-panne','a-paye'],ms:['s-nom','s-qte','s-achat','s-vente'],mp:['p-nom','p-qte','p-achat','p-vente'],
+ md:['dep-desc','dep-qte','dep-prix'],mdet:['det-desc','det-montant'],mpaym:['paym-m','paym-n'],mpp:['pp-m'],mcs:['cs-cmd'],
+ mca:['ca-montant','ca-motif'],mcr:['cr-montant','cr-motif'],maq:['aq-qte'],mdq:['dq-qte'],mdqe:['dqe-qte'],
+ mc:['c-client','c-tel'],'m-changer-pass':['cp-actuel','cp-nouveau','cp-confirm']};
+var EID={ma:'a-eid',ms:'s-eid',mp:'p-eid',md:'dep-eid',mc:'c-eid'};
+function $(i){ return document.getElementById(i); }
+function visible(e){ return e && !e.disabled && !e.readOnly && e.offsetParent!==null; }
+function aller(e){ try{ e.focus(); if(e.value && e.select) e.select(); }catch(x){} }
+function liste(ov){
+  if(ov.id==='mc') return [].filter.call(ov.querySelectorAll('#c-client,#c-tel,#c-lignes input'),visible);
+  return (CH[ov.id]||[]).map($).filter(visible);
+}
+function suivant(el){
+  var ov=el.closest && el.closest('.ov.open'); if(!ov) return false;
+  var l=liste(ov), i=l.indexOf(el); if(i<0) return false;
+  if(l[i+1]) aller(l[i+1]); else el.blur();
+  return true;
+}
+function premier(id){
+  var ov=$(id); if(!ov || !CH[id] || (EID[id] && $(EID[id]) && $(EID[id]).value)) return;
+  var l=liste(ov); if(l[0]) aller(l[0]);
+}
+function choisirType(ouvrir){
+  var o=$('mtype');
+  if(!o){
+    o=document.createElement('div'); o.className='ov'; o.id='mtype';
+    o.innerHTML='<div class="modal" style="max-width:360px"><div class="mhd"><span>Type d’activité</span><button type="button" class="mcl">✕</button></div>'+
+      ['Vente','Réparation','Service'].map(function(t){ return '<button type="button" class="btn bp" data-type="'+t+'" style="width:100%;justify-content:center;margin-bottom:10px">'+t+'</button>'; }).join('')+'</div>';
+    document.body.appendChild(o);
+  }
+  o.onclick=function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    o.classList.remove('open');
+    var t=b.getAttribute('data-type'); if(t) ouvrir(t);
+  };
+  o.classList.add('open');
+}
+/* V1.60 : le clavier affiche « OK » au lieu de « Suivant » dans les boîtes */
+function sansSuivant(e){ var t=e.target; if(t && t.matches && t.matches('.ov input,.ov textarea')) t.setAttribute('enterkeyhint','done'); }
+document.addEventListener('focusin',sansSuivant,true);
+document.addEventListener('keydown',function(e){ if(e.key==='Enter' && e.target.matches && e.target.matches('.ov input')){ e.preventDefault(); e.target.blur(); } });
+[].forEach.call(document.querySelectorAll('.ov input,.ov textarea'),function(t){ t.setAttribute('enterkeyhint','done'); });
+/* V1.61 : un toucher sur un espace vide de la boîte ferme le clavier (pas pendant un défilement) */
+document.addEventListener('click',function(e){
+  var a=document.activeElement, t=e.target;
+  if(!a || !a.matches || !a.matches('.ov input,.ov textarea') || !t.closest) return;
+  if(t.closest('.ov') && !t.closest('input,textarea,select,button,label,a,summary,.btn,.bw-ac-pop')) a.blur();
+});
+/* V1.64 : À payer vide → Payé a au plus un chiffre de plus que le prix d'achat */
+document.addEventListener('input',function(e){
+  var el=e.target; if(el.id!=='a-paye') return;
+  var achat=Math.floor(parseFloat($('a-achat').value)||0);
+  if(achat<1 || parseFloat($('a-apayer').value)>0) return;
+  achat*=Math.max(1,parseInt($('a-qte').value)||1); /* V1.65 : coût total = prix d'achat × quantité */
+  var lim=String(achat).length+1, ent=String(el.value).split(/[.,]/)[0].replace(/\D/g,'');
+  if(ent.length<=lim) return;
+  el.value=e.inputType ? ent.slice(0,lim) : '';
+  notif('⚠️ Payé : '+lim+' chiffres au maximum pour ce coût d\'achat.',5000);
+  pAct();
+});
+var omBase=window.om;
+window.om=function(id){
+  if(id==='ma' && !$('a-eid').value){
+    choisirType(function(t){ $('a-type').value=t; basculerChampsSelonType(); omBase('ma'); premier('ma'); });
+    return;
+  }
+  omBase(id); premier(id);
+};
+/* nom choisi dans la liste de propositions */
+document.addEventListener('input',function(e){
+  var el=e.target;
+  if(!el.matches || !el.matches('input,textarea')) return;
+  if(e.inputType && e.inputType!=='insertReplacementText') return;
+  setTimeout(function(){ if(el.value) suivant(el); },0);
+});
+})();
+</script>
+<script>
+/* V1.59 : sélection un par un (corbeille, historique) */
+var bwSel={corbeille:{},histo:{}};
+(function(){
+function choisis(l){ return (D[l]||[]).filter(function(x){ return bwSel[l][x.id]; }); }
+function barre(l){
+  var cible=document.getElementById(l==='corbeille'?'corbeille-list':'tbl-histo'); if(!cible) return;
+  if(l==='histo') cible=cible.closest('table');
+  var b=document.getElementById('bw-barre-'+l), n=choisis(l).length;
+  if(!b){ b=document.createElement('div'); b.id='bw-barre-'+l; b.className='no-print'; b.style.cssText='gap:8px;justify-content:flex-end;margin:6px 0;position:sticky;left:0'; cible.parentNode.insertBefore(b,cible); }
+  b.style.display=n?'flex':'none';
+  b.innerHTML=(l==='corbeille'?'<button type="button" class="btn bs bxs" data-act="restaurer">Restaurer ('+n+')</button>':'')+'<button type="button" class="btn bd bxs" data-act="supprimer">Supprimer ('+n+')</button>';
+  b.onclick=function(e){
+    var a=e.target.getAttribute('data-act'); if(!a || !exigerAdmin()) return;
+    var ids=choisis(l).map(function(x){ return x.id; });
+    if(a==='restaurer'){ ids.forEach(restaurer); bwSel[l]={}; barre(l); return; }
+    demanderConfirmationSecurisee('Supprimer la sélection','• <strong>'+ids.length+'</strong> élément(s) seront supprimés définitivement',true,function(){
+      var t={}; ids.forEach(function(i){ t[i]=1; markDeleted(l,i); });
+      D[l]=D[l].filter(function(x){ return !t[x.id]; }); bwSel[l]={}; save();
+      if(l==='corbeille') rCorbeille(); else rHisto();
+      barre(l); notif('✅ Sélection supprimée');
+    });
+  };
+}
+document.addEventListener('change',function(e){
+  var c=e.target; if(!c.classList || !c.classList.contains('bw-sel')) return;
+  var l=c.getAttribute('data-liste'), id=c.getAttribute('data-id');
+  if(c.checked) bwSel[l][id]=1; else delete bwSel[l][id];
+  barre(l);
+});
 })();
 </script>
 </body>
