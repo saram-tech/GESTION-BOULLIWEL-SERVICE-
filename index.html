@@ -4463,9 +4463,27 @@ function ligneStockPourNom(nom){
   for(i=0;i<D.stock.length;i++){ x=D.stock[i]; if(normNom(x.nom)!==cle) continue; if(!equiv) equiv=x; if(normSearch(x.nom).trim()===exact) return x; }
   return equiv;
 }
+/* V1.67 : majuscule à chaque mot ; sigles, modèles et écritures particulières protégés. Listes à compléter ici. */
+var BW_SIGLES=['USB','LCD','OLED','SIM','TV','HDMI','SD','LED','OTG','PC','GSM','SMS','CPU','RAM','ROM','GPS','DVD','CD','AC','DC','KK','MTN'];
+var BW_SPECIAUX=['iPhone','iPad','iPod','mAh','AirPods'];
+var BW_LIAISONS=['de','du','des','la','le','les','et','pour','à','au','aux','en','sur','avec'];
 function capitaliserMots(str){
   if(!str) return str;
-  return str.replace(/(^|[\s\-\/])(\p{L})/gu, function(m,sep,letter){ return sep+letter.toUpperCase(); });
+  var premier=true;
+  return str.replace(/[\p{L}\p{N}]+/gu, function(m, pos){
+    var debut=premier; premier=false;
+    var bas=m.toLowerCase(), haut=m.toUpperCase();
+    var sp=BW_SPECIAUX.filter(function(x){ return x.toLowerCase()===bas; })[0]; if(sp) return sp;
+    if(BW_SIGLES.indexOf(haut)>-1) return haut;
+    var u=/^(\d+)(mah|go|gb|mo|w|v|a)$/.exec(bas);
+    if(u) return u[1]+({mah:'mAh',go:'Go',gb:'GB',mo:'Mo',w:'W',v:'V',a:'A'})[u[2]];
+    if(/\d/.test(m)) return haut;                                   /* modèles : A12, X6B, 5G */
+    if(!debut && BW_LIAISONS.indexOf(bas)>-1) return bas;
+    if((bas==='d'||bas==='l') && /['’]/.test(str.charAt(pos+1))) return debut ? haut : bas;
+    if(m.length<=3 && m===haut) return m;                           /* sigle court tapé en majuscules */
+    if(m!==bas && m!==haut) return m.charAt(0).toUpperCase()+m.slice(1); /* écriture mixte conservée */
+    return bas.charAt(0).toUpperCase()+bas.slice(1);
+  });
 }
 function capitaliserChamp(id){
   var el=document.getElementById(id); if(!el) return;
@@ -4559,7 +4577,7 @@ function autoPA(){
     inp.value=g.nom;
     try{ autoPA(); }catch(e){}
     cacher();
-    var q=document.getElementById('a-qte'); if(q){ try{ q.focus(); q.select(); }catch(e){} }
+    var q=document.getElementById('a-paye'); if(q){ try{ q.focus(); q.select(); }catch(e){} } /* V1.66 : produit choisi → Payé */
   }
   function surligner(){
     var b=document.getElementById('a-desig-sug'); if(!b) return;
@@ -14335,7 +14353,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.65'; // 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
+var APP_VERSION = 'V1.67'; // 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -19125,7 +19143,7 @@ function choisirType(ouvrir){
   if(!o){
     o=document.createElement('div'); o.className='ov'; o.id='mtype';
     o.innerHTML='<div class="modal" style="max-width:360px"><div class="mhd"><span>Type d’activité</span><button type="button" class="mcl">✕</button></div>'+
-      ['Vente','Réparation','Service'].map(function(t){ return '<button type="button" class="btn bp" data-type="'+t+'" style="width:100%;justify-content:center;margin-bottom:10px">'+t+'</button>'; }).join('')+'</div>';
+      ['Vente','Réparation','Service'].map(function(t){ return '<button type="button" class="btn bp" data-type="'+t+'" style="width:100%;justify-content:center;margin-bottom:14px;min-height:72px;font-size:1.35rem;font-weight:700">'+t+'</button>'; }).join('')+'</div>';
     document.body.appendChild(o);
   }
   o.onclick=function(e){
@@ -19144,7 +19162,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Enter' && e.target.
 document.addEventListener('click',function(e){
   var a=document.activeElement, t=e.target;
   if(!a || !a.matches || !a.matches('.ov input,.ov textarea') || !t.closest) return;
-  if(t.closest('.ov') && !t.closest('input,textarea,select,button,label,a,summary,.btn,.bw-ac-pop')) a.blur();
+  if(t.closest('.ov') && !t.closest('input,textarea,select,button,label,a,summary,.btn,.bw-ac-pop,#a-desig-sug')) a.blur();
 });
 /* V1.64 : À payer vide → Payé a au plus un chiffre de plus que le prix d'achat */
 document.addEventListener('input',function(e){
