@@ -11736,6 +11736,7 @@ function executerCloture(){
   D.detteVerrou=false;
   // V1.50 : date et heure de clôture — toute saisie antérieure est désormais refusée à l'envoi.
   D.clotureTS=Date.now(); localStorage.setItem('bw_cloture_ts',D.clotureTS);
+  setTimeout(function(){ localStorage.removeItem('bw_archive_suppr'); if(window.bwClotureLocale) window.bwClotureLocale(); },0);
   setTimeout(syncParametresVersNouvelleTable,0);
   // IMPORTANT : save() (et non persist()) pour pousser immédiatement la
   // clôture vers le cloud — sinon la suppression reste locale et le
@@ -14322,7 +14323,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.53'; // 27-12-2026 : liste des éléments à vérifier compactée
+var APP_VERSION = 'V1.56'; // 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -18724,20 +18725,42 @@ function testSupabaseConnection() {
     var c=J('bw_conflits',[]);
     if(!c.some(function(x){ return x.t===t && String(x.o.id)===String(o.id); })){ c.push({t:t,o:o}); E('bw_conflits',c); }
   }
+  /* V1.54 — clôture : les données clôturées sont effacées du téléphone, sans archive */
+  /* V1.55 — on n'efface que ce dont la réception par le serveur est prouvée ; jamais sur la seule heure du téléphone */
+  function preuve(t,id){ return [J('bw_envoyes',{})[t],delServeur[t],typeof D!=='undefined'&&D._del&&D._del[t]].some(function(l){ return l&&l.map(String).indexOf(String(id))>-1; }); }
+  function recus(t,l){ if(!l||!l.length) return; var e=J('bw_envoyes',{}); e[t]=Array.from(new Set((e[t]||[]).concat(l.map(function(x){ return x.id; })))).slice(-3000); E('bw_envoyes',e); }
+  function oublier(){
+    var ts=Number(lire('bw_cloture_ts')||0), h=(typeof D!=='undefined'&&D.historiqueClotures)||[];
+    var jour=h.length?String(h[h.length-1].date||''):'';
+    if(!ts && !jour) return;
+    var clos=function(o){ return !!o && ((ts && Number(o.id)<ts) || (jour && o.date && String(o.date)<jour)); };
+    var vider=function(x){ TYPES.forEach(function(t){ if(x[t]) x[t]=x[t].filter(function(o){ return !(clos(o)&&preuve(t,o.id)); }); }); return x; };
+    var filtrer=function(k){ var l=J(k,null); if(l) E(k,l.filter(function(x){ return !(TYPES.indexOf(x.t)>-1 && clos(x.o) && preuve(x.t,x.o.id)); })); };
+    try{
+      filtrer('bw_conflits'); localStorage.removeItem('bw_archive_cloture');
+      var c=J(COPIE,null);
+      if(c&&c.donnees) E(COPIE,{date:c.date,donnees:{bpro_v3:JSON.stringify(vider(JSON.parse(c.donnees.bpro_v3||'{}')))}});
+      var av=J('bpro_v3_before_import',null); if(av) E('bpro_v3_before_import',vider(av));
+      if(ts) ['av_conflits','av_base2','av_sync'].forEach(function(k){
+        var o=J(k,null); if(!o||Array.isArray(o)) return;
+        Object.keys(o).forEach(function(n){ var m=n.match(/^(activites|depenses|dettes|paiements)\|(\d+)/); if(m && Number(m[2])<ts && preuve(m[1],m[2])) delete o[n]; });
+        E(k,o);
+      });
+    }catch(e){ console.warn('[clôture] nettoyage local incomplet', e); }
+    bouton();
+  }
   function purger(){
     var ts=Number(lire('bw_cloture_ts')||0); if(!ts) return;
-    var envoyes=J('bw_envoyes',{}), archive=J('bw_archive_cloture',[]), n=0;
-    TYPES.forEach(function(t){
-      D[t]=(D[t]||[]).filter(function(x){
-        if(!(Number(x.id)<ts)) return true;
-        n++;
-        var deja=[envoyes[t],delServeur[t],D._del&&D._del[t]].some(function(l){ return l&&l.map(String).indexOf(String(x.id))>-1; });
-        if(deja) archive.push({t:t,o:x}); else ajouterConflit(t,x);
-        return false;
-      });
-    });
-    if(n){ E('bw_archive_cloture',archive.slice(-300)); persist(); renderAll(); bouton(); }
+    var n=0;
+    TYPES.forEach(function(t){ D[t]=(D[t]||[]).filter(function(x){
+      if(!(Number(x.id)<ts)) return true;
+      n++; if(!preuve(t,x.id)) ajouterConflit(t,x); // pas de preuve : à vérifier, hors des comptes
+      return false;
+    }); });
+    oublier();
+    if(n){ persist(); renderAll(); }
   }
+  window.bwClotureLocale=oublier;
   window.fetch = function(url, options){
     var u = String(url), rest = u.indexOf('.supabase.co/rest/') > 0;
     if(!rest) return avant(url, options);
@@ -18749,8 +18772,8 @@ function testSupabaseConnection() {
       try{ corps=JSON.parse(options.body); }catch(e){ return avant(url, options); }
       if(ts){
         purger();
-        if(t==='parametres'){ corps.vis_associe=Object.assign({},corps.vis_associe,{_clotureTS:ts}); }
-        else if(t==='app_data'){ var d=Object.assign({},corps.data,{clotureTS:ts}); TYPES.forEach(function(k){ if(d[k]) d[k]=d[k].filter(function(x){ return !(Number(x.id)<ts); }); }); corps.data=d; }
+        if(t==='parametres'){ if('vis_associe' in corps) corps.vis_associe=Object.assign({},corps.vis_associe,{_clotureTS:ts}); }
+        else if(t==='app_data'){ if(!corps.data) return avant(url, options); var d=Object.assign({},corps.data,{clotureTS:ts}); TYPES.forEach(function(k){ if(d[k]) d[k]=d[k].filter(function(x){ return !(Number(x.id)<ts); }); }); corps.data=d; }
         else { corps=[].concat(corps).filter(function(r){ return !(Number(r.id)<ts); }); if(!corps.length) return new Response('[]',{status:201}); }
         options=Object.assign({},options,{body:JSON.stringify(corps)});
       }
@@ -18761,6 +18784,8 @@ function testSupabaseConnection() {
       });
     });
     return avant(url, options).then(function(r){
+      var g = methode === 'GET' && r.ok && u.match(/\/rest\/v1\/(activites|depenses|dettes|paiements)\?/);
+      if(g && r.clone) r.clone().json().then(function(l){ if(Array.isArray(l)) recus(g[1],l); }).catch(function(){});
       var m = u.match(/\/rest\/v1\/(app_data|stock|activites)\?/);
       if(r.ok && methode === 'GET' && m){
         lus[m[1]] = true;
@@ -18774,6 +18799,7 @@ function testSupabaseConnection() {
   window.addEventListener('online', function(){ if(enRetard()){ bloque = true; location.reload(); } });
   /* Compare l'ancienne copie au serveur : seuls les éléments jamais reçus sont des conflits. La copie n'est pas effacée. */
   function analyser(){
+    oublier();
     var c=J(COPIE,null);
     if(!c || lire('bw_copie_traitee')===c.date || !navigator.onLine){ bouton(); return; }
     var vieux; try{ vieux=JSON.parse(c.donnees.bpro_v3||'{}'); }catch(e){ return; }
@@ -18870,10 +18896,10 @@ function testSupabaseConnection() {
   function bouton(){
     var n=J('bw_conflits',[]).length, b=document.getElementById('bw-copie');
     if(!n){ if(b) b.remove(); return; }
-    if(!b){ b=el('button','','position:fixed;left:10px;right:10px;bottom:120px;z-index:9001;padding:10px;border-radius:12px;border:0;background:#f5c842;color:#222;font-weight:700'); b.id='bw-copie'; b.type='button'; b.onclick=panneau; document.body.appendChild(b); }
+    if(!b){ b=el('button','','position:fixed;left:10px;right:10px;bottom:120px;z-index:9001;padding:10px;border-radius:12px;border:0;background:#f5c842;color:#222;font-weight:700'); b.id='bw-copie'; b.type='button'; b.onclick=function(){ oublier(); panneau(); }; document.body.appendChild(b); }
     b.textContent='⚠️ '+n+' élément(s) non envoyé(s) — à vérifier';
   }
-  document.addEventListener('DOMContentLoaded', function(){ if(!bloque) setTimeout(analyser,4000); });
+  document.addEventListener('DOMContentLoaded', function(){ if(!bloque) setTimeout(function(){ majCloture().then(function(){ purger(); analyser(); }); },4000); });
 })();
 </script>
 <script>
@@ -19051,7 +19077,7 @@ function testSupabaseConnection() {
   window.fetch = function(url, options){
     if(String(url).indexOf('.supabase.co/rest/') > 0){
       options = Object.assign({}, options);
-      options.headers = Object.assign({}, options.headers, { 'x-bw-version': '153' });
+      options.headers = Object.assign({}, options.headers, { 'x-bw-version': '156' });
     }
     return avant(url, options);
   };
