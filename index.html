@@ -3873,6 +3873,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeAllMM
   }
   /* Liste du champ : historique enregistré (récent d'abord) puis valeurs déjà présentes dans les données (les plus récentes d'abord) */
   function liste(cle,nombre){
+    if(cle==='p-nom'){ var deja={}; return (D.perso||[]).concat(D.stock||[]).map(function(x){ return x&&x.nom ? String(x.nom).trim() : ''; }).filter(function(n){ var k=norm(n); if(!n||deja[k]) return false; deja[k]=1; return true; }); }
     var vus={}, out=[];
     function ajoute(x){
       x=valide(x,nombre); if(!x) return;
@@ -3916,7 +3917,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeAllMM
     for(var i=0;i<tout.length && res.length<MAX_POP;i++){
       var k=nb?String(tout[i]).replace(',','.'):norm(tout[i]);
       if(k===saisi) continue;
-      if(!saisi || (nb?k.indexOf(saisi)===0:k.indexOf(saisi)!==-1)) res.push(tout[i]);
+      if(!saisi || (nb?k.indexOf(saisi)===0:(cle==='p-nom'?String(saisi).split(/\s+/).every(function(m){ return k.indexOf(m)!==-1; }):k.indexOf(saisi)!==-1))) res.push(tout[i]);
     }
     if(!res.length){ cacher(); return; }
     var p=creerPop(), ov=el.closest('.ov');
@@ -10385,47 +10386,6 @@ function cStatCmd(id,s){
  * puis copie ce texte dans le presse-papier et propose de l'envoyer
  * directement sur WhatsApp au fournisseur.
  */
-function copierCmdFournisseur(){
-  var actives=D.commandes.filter(function(c){ return c.statut!=='Annulé'; });
-  if(!actives.length){ notif('⚠️ Aucune commande à envoyer'); return; }
-  var totaux={};
-  actives.forEach(function(c){
-    (c.produits||[]).forEach(function(l){
-      var nom=(l.produit||'').trim(); if(!nom) return;
-      totaux[nom]=(totaux[nom]||0)+(l.qte||0);
-    });
-  });
-  var noms=Object.keys(totaux);
-  if(!noms.length){ notif('⚠️ Aucun produit dans les commandes actives'); return; }
-  var txt='📦 *COMMANDE FOURNISSEUR — Boulliwel Service*\n'+fmtDateJour(td())+'\n\n';
-  // Un produit par ligne, format compact ("n. Nom x Qté") pour éviter tout
-  // retour à la ligne intempestif dans l'aperçu WhatsApp, quel que soit
-  // l'écran (Android, ordinateur, etc.) — pas d'espace ni de tiret long
-  // superflu qui allongerait inutilement la ligne.
-  noms.forEach(function(n,i){ txt+=(i+1)+'. '+n+' x'+totaux[n]+'\n'; });
-  var envoyer=function(){
-    var tel=(getParams().fournisseurTel||'').trim();
-    var url=tel? ('https://wa.me/'+tel+'?text='+encodeURIComponent(txt)) : ('https://wa.me/?text='+encodeURIComponent(txt));
-    window.open(url,'_blank');
-  };
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(function(){
-      notif('✅ Liste copiée — ouverture de WhatsApp…');
-      envoyer();
-    }).catch(function(){
-      notif('⚠️ Copie impossible, ouverture directe de WhatsApp…');
-      envoyer();
-    });
-  } else {
-    // Repli pour navigateurs/webviews sans API Clipboard moderne
-    var ta=document.createElement('textarea');
-    ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
-    document.body.appendChild(ta); ta.focus(); ta.select();
-    try{ document.execCommand('copy'); notif('✅ Liste copiée — ouverture de WhatsApp…'); }catch(e){ notif('⚠️ Copie impossible, ouverture directe de WhatsApp…'); }
-    document.body.removeChild(ta);
-    envoyer();
-  }
-}
 function appelClient(){
   var tel=v('c-tel').trim();
   if(!tel){ notif('⚠️ Aucun numéro de téléphone saisi'); return; }
@@ -10510,10 +10470,6 @@ function _nomsStockCmdV074(){
   return {vivants:vivants, supprimes:supprimes};
 }
 /** V0.74 — vrai si ce produit a été supprimé du Stock Entreprise (Corbeille) et n'y existe plus : il ne doit plus figurer dans une commande fournisseur. */
-function _produitSupprimeStockCmd(nom){
-  var k=_cleNomCmd(nom); if(!k) return false;
-  var e=_nomsStockCmdV074(); return !!e.supprimes[k] && !e.vivants[k];
-}
 /**
  * V0.75 — Une ligne de commande fournisseur est OBSOLÈTE (à ne plus afficher ni envoyer) si son produit n'existe plus
  * dans le Stock Entreprise ET :
@@ -11731,6 +11687,9 @@ function executerCloture(){
   D.activites.forEach(function(a){ markDeleted('activites',a.id); });
   D.depenses.forEach(function(d){ markDeleted('depenses',d.id); });
   D.histo.forEach(function(h){ markDeleted('histo',h.id); });
+  /* V1.70 : Stock Perso repart sans aucune ligne (montants déjà reportés et remis à zéro ci-dessus ; Stock Entreprise non touché) */
+  D.perso.forEach(function(p){ markDeleted('perso',p.id); });
+  D.perso=[];
   D.dettes=[]; D.paiements=[];
   D.activites=[]; D.depenses=[]; D.histo=[]; D._o=1;
   /**
@@ -12149,14 +12108,15 @@ function rPerso(){
   if(!items.length){ tb.__h=null; tb.__r=null; tb.innerHTML='<tr><td colspan="12" style="text-align:center;color:var(--tx2);padding:20px">Aucun produit perso</td></tr>'; var bdVide=calculerBilanData(); st('t-perso',fmt(Math.max(0,bdVide.entDoit))); st('t-perso-reste',fmt(Math.max(0,bdVide.resteEnt))); return; }
   var tot=0, html='';
   var totInit=0,totVendu=0,totRestant=0,totAchatU=0,totRevient=0,totCommission=0,totDu=0,totValeurPerso=0;
-  items.forEach(function(p,idx){
+  var nLigne=0;
+  items.forEach(function(p){
     var r=p.totalDu-p.rembourse; tot+=r;
     var vr=calcPersoVenduRestant(p);
     var lie=D.stock.some(function(s){ return normNom(s.nom)===normNom(p.nom); });
     totInit+=p.qteInitiale||0; totVendu+=vr.vendu; totRestant+=vr.restant; totAchatU+=p.achat||0; totValeurPerso+=vr.restant*(p.achat||0);
     totRevient+=(p.prixRevient||p.achat*p.qteInitiale); totCommission+=p.commission||0; totDu+=p.totalDu||0;
     html+='<tr>';
-    html+='<td style="color:var(--tx3)">'+(idx+1)+'</td>';
+    html+='<td style="color:var(--tx3)">'+(++nLigne)+'</td>';
     html+='<td><strong>'+echap(p.nom)+'</strong>'+(lie?' <span style="font-size:.65rem;color:var(--tx3)" title="Fusionné dans le Stock Entreprise">🔗</span>':' <span style="font-size:.65rem;color:var(--re)" title="Non retrouvé dans le Stock Entreprise">⚠️</span>')+badgeAjoutPersoHtml(p)+'</td>';
     html+='<td>'+p.qteInitiale+'</td>';
     html+='<td style="color:var(--or)">'+vr.vendu+'</td>';
@@ -12165,7 +12125,7 @@ function rPerso(){
     html+='<td style="color:var(--tx2)">'+fmt(p.prixRevient||p.achat*p.qteInitiale)+'</td>';
     html+='<td style="color:var(--gr)">+'+fmt(p.commission)+'</td>';
     html+='<td style="color:var(--go)">'+fmt(p.totalDu)+'</td>';
-    html+='<td><span class="badge '+(r>0?'bor':'bgr')+'">'+(r>0?'En attente':'Remboursé')+'</span></td>';
+    html+='<td>'+(r>0?'<span class="badge bor">En attente</span>':'—')+'</td>';
     html+='<td style="font-size:.72rem;color:var(--tx2)">'+(p.derniereModifDate?fmtDateHeureISO(p.derniereModifDate):'—')+'</td>';
     html+='<td class="ac"><button class="btn bs bxs" onclick="ouvrirAjoutQte('+p.id+',\'perso\')" title="Ajouter une quantité (s\'additionne au stock existant)">➕</button><button class="btn bh bxs" onclick="ouvrirDiminutionQte('+p.id+')" title="Diminuer la quantité (retire aussi du stock entreprise)">➖</button>'+(p.dernierAjoutQte>0?'<button class="btn bh bxs" onclick="annulerDernierAjout('+p.id+',\'perso\')" title="Annuler le dernier ajout (+'+p.dernierAjoutQte+')">↩️</button>':'')+'<button class="btn bh bxs" onclick="editPerso('+p.id+')">✏️</button><button class="btn bd bxs" onclick="delPerso('+p.id+')">🗑️</button></td>';
     html+='</tr>';
@@ -12446,18 +12406,6 @@ function rHistoriqueClotures(){
  * à "Période active" (ex: après suppression d'anciennes clôtures par
  * la limite des 2 dernières).
  */
-function rRemplirSelecteurPeriodesRapport(){
-  var sel=document.getElementById('f-rapport-periode-cloturee');
-  if(!sel) return;
-  var val=sel.value;
-  var options='<option value="">🟢 Période active (en cours)</option>';
-  (D.periodesCloturees||[]).slice().reverse().forEach(function(pc){
-    options+='<option value="'+pc.dateHeure+'">🔒 Période clôturée le '+fmtDateJour(pc.date)+'</option>';
-  });
-  sel.innerHTML=options;
-  var existeEncore=[].slice.call(sel.options).some(function(o){ return o.value===val; });
-  sel.value=existeEncore?val:'';
-}
 /**
  * Affiche, sous le tableau des activités de l'onglet Rapport, les
  * Dettes/Paiements/Dépenses FIGÉS de la période close sélectionnée
@@ -12467,45 +12415,6 @@ function rRemplirSelecteurPeriodesRapport(){
  * seulement dans cette copie figée) — cohérent avec le reste de
  * l'onglet Rapport, qui n'a jamais été un lieu de saisie.
  */
-function rRapportDetailPeriode(periodeCloture){
-  var el=document.getElementById('rapport-detail-periode-cloturee');
-  if(!el) return;
-  if(!periodeCloture){ el.innerHTML=''; return; }
-  function bloc(titre, items, cols, totalLabel){
-    var html='<div class="card" style="margin-bottom:12px"><div class="ch"><span class="dot" style="background:var(--bd2)"></span>'+titre+' ('+items.length+')</div>';
-    if(!items.length){ html+='<div style="color:var(--tx2);font-size:.8rem;padding:4px 0 2px">Aucun(e) élément enregistré durant cette période.</div></div>'; return html; }
-    html+='<div class="tw"><table><thead><tr>';
-    cols.forEach(function(c){ html+='<th>'+c[0]+'</th>'; });
-    html+='</tr></thead><tbody>';
-    var total=0;
-    items.forEach(function(it){
-      total+=it.montant||0;
-      html+='<tr>'; cols.forEach(function(c){ html+='<td>'+c[1](it)+'</td>'; }); html+='</tr>';
-    });
-    html+='</tbody></table></div><div class="tot-fixe" style="text-align:right;font-weight:700;margin-top:8px;padding-bottom:4px">'+totalLabel+' : '+fmt(total)+'</div></div>';
-    return html;
-  }
-  var html='<div class="al ali" style="font-size:.77rem;margin-bottom:10px">🔒 Ci-dessous, les Dettes, Paiements et Dépenses tels qu\'ils existaient au moment de la clôture du '+fmtDateJour(periodeCloture.date)+' — figés, non modifiables (ils ont déjà été retirés de leurs onglets habituels par cette clôture).</div>';
-  html+=bloc('Dettes', periodeCloture.dettes.slice().reverse(), [
-    ['Date', function(d){ return fmtDateHeure(d.date,d.heure); }],
-    ['Type', function(d){ return d.type; }],
-    ['Description', function(d){ return echap(d.desc); }],
-    ['Montant', function(d){ return fmt(d.montant); }]
-  ], 'TOTAL dettes de la période');
-  html+=bloc('Paiements', periodeCloture.paiements.slice().reverse(), [
-    ['Date', function(p){ return fmtDateHeure(p.date,p.heure); }],
-    ['Type', function(p){ return p.type; }],
-    ['Note', function(p){ return echap(p.note||'—'); }],
-    ['Montant', function(p){ return fmt(p.montant); }]
-  ], 'TOTAL paiements de la période');
-  html+=bloc('Dépenses', periodeCloture.depenses.slice().reverse(), [
-    ['Date', function(d){ return fmtDateHeure(d.date,d.heure); }],
-    ['Catégorie', function(d){ return d.cat; }],
-    ['Description', function(d){ return echap(d.desc||'—'); }],
-    ['Montant', function(d){ return fmt(d.montant); }]
-  ], 'TOTAL dépenses de la période');
-  el.innerHTML=html;
-}
 function rRapport(){
   // V0.42 : l'onglet Rapport n'affiche plus que le tableau « Historique clôture »
   rHistoriqueClotures();
@@ -12519,88 +12428,6 @@ function rRapport(){
  * et Stock) — rien n'est inventé ni recalculé différemment. Chaque
  * bloc n'apparaît que si la donnée correspondante existe réellement.
  */
-function rSyntheseRapport(items){
-  var el=document.getElementById('rapport-synthese'); if(!el) return;
-  var html='';
-
-  // --- Bloc Activités (période filtrée) ---------------------------
-  if(items.length){
-    var totQte=items.reduce(function(s,a){ return s+(a.qte||1); },0);
-    var totApayer=items.reduce(function(s,a){ return s+a.apayer; },0);
-    var totPaye=items.reduce(function(s,a){ return s+a.paye; },0);
-    var totReste=items.reduce(function(s,a){ return s+a.reste; },0);
-    var totBenefice=items.reduce(function(s,a){ return s+a.benefice; },0);
-    // Période réellement couverte par les activités affichées (données
-    // réelles, pas seulement le libellé du filtre choisi) : la plus
-    // ancienne et la plus récente date parmi les lignes retenues.
-    var dates=items.map(function(a){ return a.date; }).filter(Boolean).sort();
-    var periodeTxt = dates.length ? (dates[0]===dates[dates.length-1] ? fmtDateJour(dates[0]) : (fmtDateJour(dates[0])+' → '+fmtDateJour(dates[dates.length-1]))) : '—';
-    var selPeriode=document.getElementById('f-periode-rapport');
-    var libelleFiltre = (selPeriode && selPeriode.value) ? selPeriode.options[selPeriode.selectedIndex].text : 'Toute période';
-
-    var parType={};
-    items.forEach(function(a){ var t=a.type||'Autre'; if(!parType[t]) parType[t]={n:0,paye:0}; parType[t].n++; parType[t].paye+=a.paye; });
-    var parAuteur={};
-    items.forEach(function(a){ var au=a.auteur||'Administrateur'; if(!parAuteur[au]) parAuteur[au]={n:0,paye:0}; parAuteur[au].n++; parAuteur[au].paye+=a.paye; });
-
-    html+='<div class="card" style="border-color:rgba(34,197,94,.2);background:var(--bg3);margin-bottom:12px">';
-    html+='<div class="ch"><span class="dot" style="background:var(--gr)"></span>Rapport de gestion — '+libelleFiltre+'</div>';
-    html+='<div style="font-size:.74rem;color:var(--tx2);margin-bottom:11px">Période réellement couverte par les activités affichées : <strong style="color:var(--tx)">'+periodeTxt+'</strong></div>';
-    html+='<div class="g5" style="margin-bottom:12px">';
-    html+='<div class="kpi"><div class="kl">Activités</div><div class="kv">'+items.length+'</div></div>';
-    html+='<div class="kpi"><div class="kl">Quantités</div><div class="kv">'+totQte+'</div></div>';
-    html+='<div class="kpi"><div class="kl">Montant concerné</div><div class="kv">'+fmt(totApayer)+'</div></div>';
-    html+='<div class="kpi"><div class="kl">Total payé</div><div class="kv g">'+fmt(totPaye)+'</div></div>';
-    html+='<div class="kpi"><div class="kl">Total restant</div><div class="kv gold">'+fmt(totReste)+'</div></div>';
-    html+='</div>';
-    html+='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg4);border-radius:9px;margin-bottom:12px">';
-    html+='<span style="color:var(--tx2);font-size:.8rem">Bénéfice (sur cette sélection, encaissé uniquement)</span>';
-    html+='<span style="font-family:Syne,sans-serif;font-size:1.05rem;color:'+(totBenefice>=0?'var(--gr)':'var(--re)')+'">'+fmt(totBenefice)+'</span>';
-    html+='</div>';
-
-    html+='<div class="dv">Ventilation par type</div>';
-    html+='<div class="g4" style="margin-bottom:12px">';
-    Object.keys(parType).forEach(function(t){
-      html+='<div class="kpi"><div class="kl">'+t+'</div><div class="kv">'+parType[t].n+'</div><div style="font-size:.68rem;color:var(--tx2);margin-top:2px">'+fmt(parType[t].paye)+' payé</div></div>';
-    });
-    html+='</div>';
-
-    html+='<div class="dv">Ventilation par auteur</div>';
-    html+='<div class="g2">';
-    Object.keys(parAuteur).forEach(function(au){
-      var estAssocie=au==='Associé';
-      html+='<div class="kpi"><div class="kl">'+(estAssocie?'Associé':'Administrateur')+'</div><div class="kv">'+parAuteur[au].n+' activité'+(parAuteur[au].n>1?'s':'')+'</div><div style="font-size:.68rem;color:var(--tx2);margin-top:2px">'+fmt(parAuteur[au].paye)+' payé</div></div>';
-    });
-    html+='</div></div>';
-  } else {
-    html+='<div class="card" style="text-align:center;padding:24px;color:var(--tx2);margin-bottom:12px">Aucune activité sur cette sélection — ajustez les filtres ci-dessus pour voir un rapport.</div>';
-  }
-
-  // --- Bloc Stock (état actuel, indépendant de la période) --------
-  // Le Stock n'a pas de date d'activité propre : on affiche son état
-  // réel actuel (mêmes champs que l'onglet Stock : qteRestante, seuil,
-  // achat), pas une valeur recalculée pour la période.
-  if(D.stock && D.stock.length){
-    var totRestantStock=D.stock.reduce(function(s,p){ return s+(p.qteRestante!==undefined?p.qteRestante:p.qteInitiale); },0);
-    var totVenduStock=D.stock.reduce(function(s,p){ return s+(p.qteVendue||0); },0);
-    var valeurAchatStock=D.stock.reduce(function(s,p){ var r=(p.qteRestante!==undefined?p.qteRestante:p.qteInitiale); return s+r*(p.achat||0); },0);
-    var faibles=D.stock.filter(function(p){ return estSousSeuil(p); });
-    html+='<div class="card" style="margin-bottom:12px">';
-    html+='<div class="ch"><span class="dot" style="background:var(--ac)"></span>Stock actuel</div>';
-    html+='<div class="g4">';
-    html+='<div class="kpi"><div class="kl">Produits référencés</div><div class="kv">'+D.stock.length+'</div></div>';
-    html+='<div class="kpi"><div class="kl">Qté restante (total)</div><div class="kv">'+totRestantStock+'</div></div>';
-    html+='<div class="kpi"><div class="kl">Qté vendue (total)</div><div class="kv" style="color:var(--or)">'+totVenduStock+'</div></div>';
-    html+='<div class="kpi"><div class="kl">Valeur du stock (achat)</div><div class="kv">'+fmt(valeurAchatStock)+'</div></div>';
-    html+='</div>';
-    if(faibles.length){
-      html+='<div class="al ald" style="font-size:.77rem;margin-top:10px">🔴 <strong>'+faibles.length+'</strong> produit'+(faibles.length>1?'s':'')+' en dessous du seuil d\'alerte : '+faibles.map(function(p){ return p.nom; }).join(', ')+'.</div>';
-    }
-    html+='</div>';
-  }
-
-  el.innerHTML=html;
-}
 function vHisto(){
   if(!exigerAdmin()) return;
   var n=D.histo.length;
@@ -14353,7 +14180,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.67'; // 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
+var APP_VERSION = 'V1.73'; // 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -14923,7 +14750,6 @@ function getAuthFull() {
   return full;
 }
 /** Compatibilité : ancien nom de fonction utilisé ailleurs dans le code. */
-function getAuth(){ return getAuthFull(); }
 
 function saveAuthRole(role, login, pass) {
   var full = getAuthFull();
@@ -14943,10 +14769,6 @@ function isAssocie(){ return getRole()==='associe'; }
 function isVisiteur(){ return getRole()==='visiteur'; }
 /** Données du Patrimoine consultées par le Visiteur — en mémoire de session
  * uniquement (jamais dans localStorage), perdues à la fermeture de l'onglet. */
-function getDonneesVisiteur(){
-  try{ return JSON.parse(sessionStorage.getItem('bpro_visiteur_data')||'null'); }catch(e){ return null; }
-}
-function setDonneesVisiteur(d){ try{ sessionStorage.setItem('bpro_visiteur_data', JSON.stringify(d)); }catch(e){} }
 
 /**
  * Reprend une session déjà validée EN LIGNE sur cet appareil, pour un
@@ -19176,12 +18998,73 @@ document.addEventListener('input',function(e){
   notif('⚠️ Payé : '+lim+' chiffres au maximum pour ce coût d\'achat.',5000);
   pAct();
 });
+/* V1.71 : retirer les lignes Stock Perso déjà vidées par une ancienne clôture (compte Administrateur) */
+var rPersoBase=window.rPerso;
+window.rPerso=function(){
+  var ses=getSession();
+  if(ses && ses.role==='admin'){
+    var vides=(D.perso||[]).filter(function(p){ return p._videParCloture && !Number(p.qteInitiale) && !Number(p.totalDu) && !Number(p.rembourse) && !(calcPersoVenduRestant(p).restant>0); });
+    if(vides.length){
+      vides.forEach(function(p){ markDeleted('perso',p.id); });
+      D.perso=D.perso.filter(function(p){ return vides.indexOf(p)<0; });
+      save();
+    }
+  }
+  return rPersoBase.apply(this,arguments);
+};
+/* V1.73 : une restauration depuis la Corbeille reste valable après synchronisation.
+   D._restaure['champ:id'] = +date (restauré) ou -date (supprimé de nouveau) ; la date la plus récente gagne. */
+var CHAMP_RESTAURE={activite:'activites',stock:'stock',perso:'perso',depense:'depenses',dette:'dettes',paiement:'paiements',commande:'commandes'};
+var marquerBase=window.markDeleted;
+window.markDeleted=function(champ,id){
+  if(D._restaure && D._restaure[champ+':'+id]) D._restaure[champ+':'+id]=-Date.now();
+  return marquerBase.apply(this,arguments);
+};
+var restaurerBase=window.restaurer;
+window.restaurer=function(id){
+  var c=(D.corbeille||[]).find(function(x){ return x.id===id; });
+  var r=restaurerBase.apply(this,arguments);
+  if(c && c.data && CHAMP_RESTAURE[c.type]){
+    D._restaure=D._restaure||{};
+    D._restaure[CHAMP_RESTAURE[c.type]+':'+c.data.id]=Date.now();
+    save();
+  }
+  return r;
+};
+var fusionBase=window.mergeAppData;
+window.mergeAppData=function(cloud,local){
+  var etat={}, clot=Math.max(Number(cloud&&cloud.clotureTS)||0, Number(local&&local.clotureTS)||0);
+  [cloud,local].forEach(function(d){
+    var m=(d&&d._restaure)||{};
+    Object.keys(m).forEach(function(k){ if(Math.abs(m[k])>clot && (!etat[k] || Math.abs(m[k])>Math.abs(etat[k]))) etat[k]=m[k]; });
+  });
+  var args=[].slice.call(arguments);
+  [0,1].forEach(function(n){
+    if(!args[n]) return;
+    var d=Object.assign({},args[n]); d._del=Object.assign({},d._del);
+    Object.keys(etat).forEach(function(k){
+      var p=k.indexOf(':'), champ=k.slice(0,p), i=k.slice(p+1);
+      var liste=(d._del[champ]||[]).filter(function(x){ return String(x)!==i; });
+      if(etat[k]<0) liste.push(isNaN(Number(i))?i:Number(i));
+      d._del[champ]=liste;
+    });
+    args[n]=d;
+  });
+  var res=fusionBase.apply(this,args);
+  if(res) res._restaure=etat;
+  return res;
+};
 var omBase=window.om;
 window.om=function(id){
   if(id==='ma' && !$('a-eid').value){
-    choisirType(function(t){ $('a-type').value=t; basculerChampsSelonType(); omBase('ma'); premier('ma'); });
+    choisirType(function(t){ $('a-type').value=t; basculerChampsSelonType(); omBase('ma');
+      /* V1.68 : type déjà choisi → champ masqué et titre adapté */
+      $('a-type').closest('.fg').style.display='none';
+      $('ma-t').textContent={'Vente':'Nouvelle Vente','Réparation':'Nouvelle Réparation','Service':'Nouveau Service'}[t];
+      premier('ma'); });
     return;
   }
+  if(id==='ma') $('a-type').closest('.fg').style.display=''; /* modification : type visible */
   omBase(id); premier(id);
 };
 /* nom choisi dans la liste de propositions */

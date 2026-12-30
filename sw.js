@@ -4,7 +4,7 @@
    fichier de l'app shell), incrémenter CACHE_VERSION, sinon les téléphones
    gardent l'ancienne version. */
 
-const CACHE_VERSION = 'v331'; // index.html V1.67 — majuscules des noms.
+const CACHE_VERSION = 'v337'; // index.html V1.73 — restauration conservée après synchronisation.
 const CACHE_NAME = 'boulliwel-pro-' + CACHE_VERSION;
 
 const APP_SHELL = [
