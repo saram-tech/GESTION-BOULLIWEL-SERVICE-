@@ -1074,6 +1074,19 @@ main{padding:6px 8px 8px !important;}
 .fg-l .fg-no:active{opacity:.6;}
 /* V1.12 — Commandes › Fournisseur : produits sous le seuil déjà couverts par la Cmd + accès permanent aux réglages Seuil / Cmd (affichage uniquement) */
 .fo-ext{margin-top:12px;}
+/* V1.78 : tableau « À commander » */
+.tc-date{font-size:.78rem;font-weight:700;color:var(--tx2);margin:2px 0 6px;}
+.tc{width:100% !important;max-width:900px !important;table-layout:auto;border-collapse:collapse;font-size:.86rem;color:var(--tx);border:1px solid var(--bd2);}
+.tc th,.tc td{padding:6px 10px !important;text-align:left;border-bottom:1px solid var(--bd2);}
+.tc thead th{background:#1d4ed8 !important;color:#fff !important;font-weight:800;font-size:.76rem !important;white-space:nowrap;}
+.tc tbody tr:not(.tc-cat):nth-child(even){background:rgba(127,127,127,.09);}
+.tc tbody tr:not(.tc-cat):hover{background:rgba(59,130,246,.22);}
+.tc .tc-cat th{background:rgba(59,130,246,.16);color:var(--ac);text-transform:uppercase;font-size:.76rem;}
+.tc .tc-no{width:3.2em;text-align:center !important;}
+.tc .tc-no button{background:none;border:0;padding:0;font:inherit;color:var(--ac);cursor:pointer;text-decoration:underline dotted;}
+.tc .tc-r{width:5em;text-align:center !important;color:var(--tx2);white-space:nowrap;}
+.tc .tc-q{width:9em;text-align:center !important;font-weight:800;font-size:1rem;}
+@media (max-width:480px){.tc th,.tc td{padding:5px 4px;}.tc .tc-q{width:5.5em;}.tc thead th.tc-q{white-space:normal;}}
 .fo-h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.84rem;margin:12px 0 2px;color:var(--tx);}
 .fo-h b,.fo-ext>summary b{background:var(--bg4);color:var(--tx2);border-radius:10px;padding:1px 8px;font-size:.72rem;margin-left:6px;}
 .fo-note{font-size:.74rem;color:var(--tx2);margin:0 0 4px;line-height:1.3;}
@@ -2029,7 +2042,6 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
         <span style="color:var(--tx3);font-size:.7rem">→</span>
         <input type="date" id="f-periode-act-end" onchange="rAct()" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 7px;color:var(--tx);font-size:.75rem">
       </span>
-      <input type="text" id="f-search" placeholder="🔍 Rechercher..." oninput="deb('act',rAct)" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem;flex:1;min-width:100px;outline:none">
       <button class="btn bp bsm" onclick="rAF();om('ma')" data-i18n="btn.nouvelle.activite">+ Nouv.</button>
     </div>
     <div class="tw"><table>
@@ -2058,7 +2070,6 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
   </div>
   <div class="card">
     <div class="barre-add-sticky" style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap">
-      <input type="text" id="f-search-stock" placeholder="🔍 Rechercher un produit..." oninput="deb('stock',rStock)" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem;flex:1;min-width:120px;outline:none">
       <select id="f-periode-stock" onchange="togglePeriodeCustom('f-periode-stock');rStock()" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem">
         <option value="">Période</option><option value="jour">Aujourd'hui</option><option value="hier">Hier</option><option value="avanthier">Avant-hier</option><option value="semaine">Cette semaine</option><option value="mois">Ce mois</option><option value="annee">Cette année</option><option value="custom">Personnalisé</option>
       </select>
@@ -2101,7 +2112,6 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
   </div>
   <div class="card">
     <div class="barre-add-sticky" style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap">
-      <input type="text" id="f-search-perso" placeholder="🔍 Rechercher un produit..." oninput="deb('perso',rPerso)" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem;flex:1;min-width:120px;outline:none">
       <select id="f-periode-perso" onchange="togglePeriodeCustom('f-periode-perso');rPerso()" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem">
         <option value="">Période</option><option value="jour">Aujourd'hui</option><option value="hier">Hier</option><option value="avanthier">Avant-hier</option><option value="semaine">Cette semaine</option><option value="mois">Ce mois</option><option value="annee">Cette année</option><option value="custom">Personnalisé</option>
       </select>
@@ -2187,7 +2197,6 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
     <div class="card">
       <div class="ch"><span class="dot" style="background:var(--re)"></span>Dettes enregistrées <span id="lkb" style="display:none" class="lkb">🔒 Verrouillé</span></div>
       <div class="barre-add-sticky" style="display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap">
-        <input type="text" id="f-search-dettes" placeholder="🔍 Rechercher..." oninput="deb('dettes',rDettes)" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:4px 8px;color:var(--tx);font-size:.72rem;flex:1;min-width:90px;outline:none">
         <select id="f-periode-dettes" onchange="togglePeriodeCustom('f-periode-dettes');rDettes()" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:4px 6px;color:var(--tx);font-size:.7rem">
           <option value="">Période</option><option value="jour">Aujourd'hui</option><option value="hier">Hier</option><option value="avanthier">Avant-hier</option><option value="semaine">Semaine</option><option value="mois">Mois</option><option value="annee">Année</option><option value="custom">Personnalisé</option>
         </select>
@@ -2213,7 +2222,6 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
     <div class="card">
       <div class="ch"><span class="dot" style="background:var(--gr)"></span>Paiements reçus</div>
       <div style="display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap">
-        <input type="text" id="f-search-paiements" placeholder="🔍 Rechercher..." oninput="deb('paiements',rDettes)" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:4px 8px;color:var(--tx);font-size:.72rem;flex:1;min-width:90px;outline:none">
         <select id="f-periode-paiements" onchange="togglePeriodeCustom('f-periode-paiements');rDettes()" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:4px 6px;color:var(--tx);font-size:.7rem">
           <option value="">Période</option><option value="jour">Aujourd'hui</option><option value="hier">Hier</option><option value="avanthier">Avant-hier</option><option value="semaine">Semaine</option><option value="mois">Mois</option><option value="annee">Année</option><option value="custom">Personnalisé</option>
         </select>
@@ -2249,7 +2257,6 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
   </div>
   <div class="card">
     <div class="barre-add-sticky" style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap">
-      <input type="text" id="f-search-dep" placeholder="🔍 Rechercher..." oninput="deb('dep',rDep)" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem;flex:1;min-width:120px;outline:none">
       <select id="f-periode-dep" onchange="togglePeriodeCustom('f-periode-dep');rDep()" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem">
         <option value="">Période</option><option value="jour">Aujourd'hui</option><option value="hier">Hier</option><option value="avanthier">Avant-hier</option><option value="semaine">Cette semaine</option><option value="mois">Ce mois</option><option value="annee">Cette année</option><option value="custom">Personnalisé</option>
       </select>
@@ -2272,7 +2279,6 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
 <div id="tab-commandes" class="tab-panel">
   <div id="cmd-seg" class="cmd-seg"></div>
   <div class="cmd-bar">
-    <input type="text" id="f-search-cmd" placeholder="🔍 Rechercher..." oninput="deb('cmd',rCmd)">
     <button class="btn bo bsm" onclick="rCF();om('mc')" data-i18n="btn.nouvelle.commande">+ Commande</button>
     <button type="button" class="btn bh bsm" id="btn-cmd-filtres" onclick="toggleCmdFiltres()">Filtres</button>
     <div class="mm no-print"><button class="btn bh bsm mm-t" onclick="toggleMM(event,this)" aria-haspopup="true" aria-expanded="false" aria-label="Plus d'actions" title="Plus d'actions">⋯</button><div class="mm-p"><button class="btn bh bsm" onclick="toggleTriAZ('cmd')" id="btn-az-cmd" title="Trier les commandes par nom de client, par ordre alphabétique">A-Z</button><div class="mm-sep"></div><button class="btn bd bsm" onclick="viderCommandes()" title="🔒 Mot de passe requis">Tout supprimer</button></div></div>
@@ -2302,7 +2308,6 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
 <div id="tab-historique" class="tab-panel">
   <div class="sh"><div class="st" data-i18n="titre.historique">Historique</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <input type="text" id="f-search-histo" placeholder="🔍 Rechercher..." oninput="deb('histo',rHisto)" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem;min-width:110px;outline:none">
       <select id="f-histo" onchange="rHisto()" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem">
         <option value="">Tout</option><option value="activite">Activités</option><option value="stock">Stock</option><option value="depense">Dépenses</option><option value="paiement">Paiements</option><option value="dette">Dettes</option><option value="commande">Commandes</option>
       </select>
@@ -2366,7 +2371,6 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
   </div>
   <div class="card">
     <div style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap;justify-content:space-between">
-      <input type="text" id="f-search-patrimoine" placeholder="🔍 Rechercher un bien..." oninput="deb('patrimoine',rPatrimoine)" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem;flex:1;min-width:120px;outline:none">
       <button class="btn bh bsm" onclick="imprimerSection('tab-patrimoine','Patrimoine — Biens & Matériels')">Imprimer</button>
     </div>
     <div class="tw"><table>
@@ -2384,8 +2388,7 @@ body:not(.printing-mode) :is(#tab-stock,#tab-perso) .tw table td:nth-child(2) > 
   </div>
   <div class="al alw" id="fm-corbeille" style="font-size:.77rem;display:none">Restaurez ou supprimez définitivement. Les éléments supprimés de la corbeille sont irrécupérables.</div>
   <div class="card">
-    <div style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap">
-      <input type="text" id="f-search-corbeille" placeholder="🔍 Rechercher..." oninput="deb('corbeille',rCorbeille)" style="background:var(--bg4);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'Outfit';font-size:.78rem;flex:1;min-width:120px;outline:none">
+    <div id="bw-tb-corbeille" style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap">
     </div>
     <div id="corbeille-list"><div style="text-align:center;color:var(--tx2);padding:26px">La corbeille est vide.</div></div>
   </div>
@@ -4241,7 +4244,13 @@ function fmtDateJour(dateStr){
   if(isNaN(dt.getTime())) return dateStr;
   return JOURS_FR[dt.getDay()]+' '+m[3]+'-'+m[2]+'-'+m[1];
 }
-function v(id){ var e=document.getElementById(id); return e?e.value:''; }
+/* V1.75 : les recherches d'écran sont supprimées ; la barre du haut (#gs-input) les remplace. id : [écran, texte d'aide] */
+var RECHERCHES={'f-search':['tab-activites','🔍 Rechercher...'],'f-search-stock':['tab-stock','🔍 Rechercher un produit...'],'f-search-perso':['tab-perso','🔍 Rechercher un produit...'],'f-search-dettes':['tab-associe','🔍 Rechercher...'],'f-search-paiements':['tab-associe','🔍 Rechercher...'],'f-search-dep':['tab-depenses','🔍 Rechercher...'],'f-search-cmd':['tab-commandes','🔍 Rechercher...'],'f-search-histo':['tab-historique','🔍 Rechercher...'],'f-search-patrimoine':['tab-patrimoine','🔍 Rechercher un bien...'],'f-search-corbeille':['tab-corbeille','🔍 Rechercher...']};
+function v(id){
+  var e=document.getElementById(id); if(e) return e.value;
+  var r=RECHERCHES[id], p=r && document.getElementById(r[0]), g=document.getElementById('gs-input');
+  return (p && g && p.classList.contains('active')) ? g.value : '';
+}
 /**
  * Différé léger (150ms) pour les champs de recherche : évite de
  * recalculer/redessiner tout le tableau à chaque frappe sur un appareil
@@ -9479,7 +9488,6 @@ function enrPP(){
 /* V0.76 — Seuil / Cmd : le seuil 0 est une vraie valeur (≠ champ vide). Vide (null) = pas d'alerte ; ancien produit sans champ = 3. */
 function seuilStock(s){ var x=s?s.seuil:undefined; if(x===undefined) return 3; if(x===null||x===''||isNaN(Number(x))) return null; return Number(x); }
 function qteRestanteStock(s){ return s.qteRestante!==undefined?s.qteRestante:s.qteInitiale; }
-function estSousSeuil(s){ var t=seuilStock(s); return t!==null && qteRestanteStock(s)<=t; }
 /* V1.13 — Règle d'alerte de la vue Commandes › Fournisseur uniquement : seuil 0 (ou vide) = aucune alerte, même si le stock est nul ; seuil n ≥ 1 = alerte quand restant ≤ n. estSousSeuil() n'est pas modifié (Rapport). */
 function alerteFournisseur(s){ var t=seuilStock(s); return t!==null && t>0 && qteRestanteStock(s)<=t; }
 /** Quantité à commander = Cmd (stock cible) − stock restant, seulement si restant ≤ seuil et résultat positif. */
@@ -9593,7 +9601,7 @@ function enrStock(){
       // correction de prix (qte:0) séparément d'un vrai réassort.
       var qteAjoutee=Math.max(0, qte-(s.qteInitiale||0));
       if(qteAjoutee>0 || s.achat!==achat) ajouterHistoriquePrix(s, achat, qteAjoutee, date);
-      s.nom=nom;s.qteInitiale=qte;s.achat=achat;s.vente=vente;s.seuil=seuil;s.cmd=cmd>0?cmd:(parseInt(s.cmd)>0?parseInt(s.cmd):Math.max((seuil>0?seuil:3)*3,10));_poserCategorie(s,categorie);s.qteRestante=Math.max(0,qte-(s.qteVendue||0)); s._localTouchedAt=Date.now();
+      s.nom=nom;s.qteInitiale=qte;s.achat=achat;s.vente=vente;s.seuil=seuil;if(cmd>0){ if(cmd!==parseInt(s.cmd)) _poserCmd(s,cmd); } else if(!(parseInt(s.cmd)>0)) s.cmd=Math.max((seuil>0?seuil:3)*3,10);_poserCategorie(s,categorie);s.qteRestante=Math.max(0,qte-(s.qteVendue||0)); s._localTouchedAt=Date.now();
     }
     ah('stock','Modif stock: '+nom,achat*qte,date);
   } else {
@@ -9616,11 +9624,11 @@ function enrStock(){
       // avant (aucun calcul existant changé), mais le prix de CE lot est
       // désormais aussi conservé dans le journal avant l'écrasement.
       ajouterHistoriquePrix(ex, achat, qte, date);
-      ex.qteInitiale+=qte;ex.achat=achat;ex.vente=vente;ex.seuil=seuil;if(cmd>0)ex.cmd=cmd;if(categorie)_poserCategorie(ex,categorie);ex.qteRestante=Math.max(0,ex.qteInitiale-(ex.qteVendue||0)); ex._localTouchedAt=Date.now();
+      ex.qteInitiale+=qte;ex.achat=achat;ex.vente=vente;ex.seuil=seuil;if(cmd>0)_poserCmd(ex,cmd);if(categorie)_poserCategorie(ex,categorie);ex.qteRestante=Math.max(0,ex.qteInitiale-(ex.qteVendue||0)); ex._localTouchedAt=Date.now();
       ex.dernierAjoutQte=qte; ex.dernierAjoutDate=new Date().toISOString();
     }
     else {
-      var nsS={id:Date.now(),nom:nom,qteInitiale:qte,qteVendue:0,qteRestante:qte,achat:achat,vente:vente,seuil:seuil,cmd:(cmd>0?cmd:Math.max((seuil>0?seuil:3)*3,10)),categorie:categorie,categorieAt:(categorie?Date.now():0),date:date,heure:nowHM()};
+      var nsS={id:Date.now(),nom:nom,qteInitiale:qte,qteVendue:0,qteRestante:qte,achat:achat,vente:vente,seuil:seuil,cmd:(cmd>0?cmd:Math.max((seuil>0?seuil:3)*3,10)),cmdAt:(cmd>0?Date.now():0),categorie:categorie,categorieAt:(categorie?Date.now():0),date:date,heure:nowHM()};
       ajouterHistoriquePrix(nsS, achat, qte, date);
       D.stock.push(nsS);
     }
@@ -9685,8 +9693,8 @@ function enrSeuilCmd(){
   var brut=String(v('cs-seuil')).trim();
   var seuil=(brut===''?null:Math.max(0,parseInt(brut,10)||0));
   var avSeuil=s.seuil, avCmd=s.cmd;
-  s.seuil=seuil; s.cmd=cmd; s._localTouchedAt=Date.now();
-  var _kc=_cleProdCmd(s); if(_kc) (D.stock||[]).forEach(function(x){ if(x && x!==s && x.nom && _cleProdCmd(x)===_kc && parseInt(x.cmd)!==cmd){ x.cmd=cmd; x._localTouchedAt=Date.now(); } });
+  s.seuil=seuil; _poserCmd(s,cmd); s._localTouchedAt=Date.now();
+  var _kc=_cleProdCmd(s); if(_kc) (D.stock||[]).forEach(function(x){ if(x && x!==s && x.nom && _cleProdCmd(x)===_kc && (parseInt(x.cmd)!==cmd || (Number(x.cmdAt)||0)<(Number(s.cmdAt)||0))){ x.cmd=cmd; x.cmdAt=s.cmdAt; x._localTouchedAt=Date.now(); } });
   if(avSeuil!==seuil || parseInt(avCmd)!==cmd) ah('stock','Modif seuil/cmd: '+s.nom+' (seuil '+(seuil===null?'—':seuil)+', cmd '+cmd+')',0,td());
   save(); cm('mcs'); notif('✅ Seuil / Cmd enregistrés: '+s.nom);
 }
@@ -10606,9 +10614,6 @@ function calculerCapitalTotalEntreprise(ajoutHypothetique){
   return Math.max(0, capitalStock + (D.capitalStockSupprime||0) + totalAugmentations + (Number(ajoutHypothetique)||0) - totalReductions);
 }
 /** Capital de l'Associé = sa part (50%) du capital total de l'entreprise. */
-function calculerCapitalAssocie(){
-  return calculerCapitalTotalEntreprise()/2;
-}
 /**
  * Rendu complet de la vue Associé : 3 indicateurs (capital, part
  * d'intérêt, reste dû) + tableau de SES PROPRES activités uniquement
@@ -11069,15 +11074,33 @@ function htmlCmdFournGroupe(lignes, dateStr, cmd){
   });
   return h+'</div>';
 }
+/* V1.78 : liste à commander en tableau (affichage seul ; mêmes lignes et quantités que htmlCmdFournGroupe) */
+function htmlCmdFournTableau(lignes, dateStr){
+  var reste={}; (D.stock||[]).forEach(function(s){ if(s) reste[s.id]=qteRestanteStock(s); });
+  (lignes||[]).forEach(function(l){ if(l && l.reste!==undefined && reste[l.id]!==undefined) reste[l.id]=l.reste; });
+  var n=0;
+  var ligne=function(l){
+    var aId=l.id!==undefined && l.id!==null; n++;
+    return '<tr><td class="tc-no">'+(aId?'<button type="button" onclick="ouvrirSeuilCmd('+Number(l.id)+')" title="Modifier Seuil et Cmd">'+n+'</button>':n)+'</td>'+
+      '<td title="'+echap(l.produit)+'">'+echap(l.aff)+'</td><td class="tc-r">'+(aId && reste[l.id]!==undefined?reste[l.id]:'—')+'</td><td class="tc-q">'+l.qte+'</td></tr>';
+  };
+  var h='';
+  blocsCmdFournisseur(lignes).forEach(function(bl){
+    if(bl.cat) h+='<tr class="tc-cat"><th colspan="4">'+echap(bl.cat)+'</th></tr>';
+    bl.items.forEach(function(l){ h+=ligne(l); });
+  });
+  if(!h) h='<tr><td colspan="4">Aucun résultat</td></tr>';
+  return '<div class="tc-date">'+echap(fmtDateJour(dateStr))+'</div><table class="tc"><thead><tr><th class="tc-no">N°</th><th>Produit</th><th class="tc-r">Reste</th><th class="tc-q">À commander</th></tr></thead><tbody>'+h+'</tbody></table>';
+}
 function rAlertesStock(){
   var el=document.getElementById('alertes-stock'); if(!el) return;
   var tous=lignesListeACommander();
   var extra=htmlCmdFournReglages(); /* V1.12 : sections d'affichage seul (aucun calcul, aucune donnée, jamais envoyées au fournisseur) */
   if(!tous.length){ el.innerHTML='<div class="oc-vide">Rien à commander : le stock est suffisant.</div>'+extra; return; }
-  var fs=normSearch((document.getElementById('f-search-cmd')||{}).value||'');
+  var fs=normSearch(v('f-search-cmd'));
   var lignesF=tous.filter(function(l){ return !fs || normSearch(l.produit).indexOf(fs)>=0 || normSearch(l.catFiche).indexOf(fs)>=0; });
   var html='<div class="fo-top"><span>À commander<b>'+tous.length+'</b></span><button class="btn bg bsm" onclick="envoyerListeACommander()">Envoyer</button></div>';
-  html+=htmlCmdFournGroupe(lignesF, td());
+  html+=htmlCmdFournTableau(lignesF, td());
   el.innerHTML=html+extra;
 }
 /* V1.12 — Vue Fournisseur, affichage uniquement (lecture de D.stock, rien n'est modifié, ni envoyé dans le message fournisseur, ni compté dans le compteur) :
@@ -11087,7 +11110,7 @@ var reglagesCmdOuvert=false;
 function htmlCmdFournReglages(){
   var stock=(D.stock||[]).filter(function(s){ return s && s.nom; });
   if(!stock.length) return '';
-  var fs=normSearch((document.getElementById('f-search-cmd')||{}).value||'');
+  var fs=normSearch(v('f-search-cmd'));
   var garde=function(s){ return !fs || normSearch(s.nom).indexOf(fs)>=0 || normSearch(s.categorie||'').indexOf(fs)>=0; };
   var tri=function(a,b){ return normSearch(a.nom).localeCompare(normSearch(b.nom)); };
   var cmdTxt=function(s){ var c=parseInt(s.cmd)||0; return c>0?c:'—'; };
@@ -11095,12 +11118,6 @@ function htmlCmdFournReglages(){
     return '<div class="fg-l"><span class="fg-n"><button type="button" class="fg-no" onclick="ouvrirSeuilCmd('+Number(s.id)+')" title="Modifier Seuil et Cmd" aria-label="Modifier Seuil et Cmd">'+(i+1)+'.</button> '+echap(s.nom)+'</span><i></i><b>'+droite+'</b></div>';
   };
   var h='';
-  var couverts=stock.filter(function(s){ return alerteFournisseur(s) && qteACommander(s)===0 && garde(s); }).sort(tri);
-  if(couverts.length){
-    h+='<div class="fo-h"><span>Sous le seuil — aucune quantité supplémentaire à commander</span><b>'+couverts.length+'</b></div>';
-    h+='<div class="fo-note">Le stock restant couvre déjà la Cmd. Touchez le N° pour ajuster le Seuil ou la Cmd.</div>';
-    couverts.forEach(function(s,i){ h+=ligne(s,i,'<small>Restant</small> '+qteRestanteStock(s)+' · <small>Cmd</small> '+cmdTxt(s)); });
-  }
   var tout=stock.filter(garde).sort(tri);
   if(tout.length){
     h+='<details class="fo-ext"'+(reglagesCmdOuvert?' open':'')+' ontoggle="reglagesCmdOuvert=this.open"><summary>Réglages Seuil / Cmd<b>'+tout.length+'</b></summary>';
@@ -13418,17 +13435,26 @@ function globalSearch(){
   D.depenses.forEach(function(d){ if(normSearch(d.desc).indexOf(q)>-1||normSearch(d.cat).indexOf(q)>-1) hits.push({tab:'depenses',icon:'💸',label:d.desc||d.cat,sub:'Dépense — '+fmt(d.montant)}); });
   D.commandes.forEach(function(c){
     var prodMatch=(c.produits||[]).some(function(l){ return normSearch(l.produit).indexOf(q)>-1; });
-    if(normSearch(c.client).indexOf(q)>-1||normSearch(c.num).indexOf(q)>-1||prodMatch) hits.push({tab:'commandes',icon:'📑',label:c.client+' ('+c.num+')',sub:'Commande — '+c.statut});
+    if(normSearch(c.client).indexOf(q)>-1||normSearch(c.num).indexOf(q)>-1||prodMatch) hits.push({tab:'commandes',vue:c.client==='FOURNISSEUR'?'fourn':'clients',icon:'📑',label:c.client+' ('+c.num+')',sub:'Commande — '+c.statut});
   });
+  (D.patrimoine||[]).forEach(function(p){ if(normSearch(p.nom).indexOf(q)>-1||normSearch(p.categorie).indexOf(q)>-1) hits.push({tab:'patrimoine',icon:'🏠',label:p.nom,sub:'Patrimoine — Qté: '+(p.quantite||1)}); });
+  (D.corbeille||[]).forEach(function(c){ if(normSearch(c.label).indexOf(q)>-1) hits.push({tab:'corbeille',icon:'🗑️',label:c.label,sub:'Corbeille (supprimé)'}); });
   if(!hits.length){ res.innerHTML='<div style="padding:14px;text-align:center;color:var(--tx2);font-size:.8rem">Aucun résultat</div>'; res.style.display='block'; return; }
   var html='';
-  hits.slice(0,25).forEach(function(h){
-    html+='<div onclick="gsGoto(\''+h.tab+'\')" style="padding:10px 13px;border-bottom:1px solid var(--bd);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px" onmouseover="this.style.background=\'var(--bg4)\'" onmouseout="this.style.background=\'transparent\'">';
-    html+='<div><span style="margin-right:6px">'+h.icon+'</span><strong style="font-size:.8rem">'+h.label+'</strong></div>';
-    html+='<span style="font-size:.68rem;color:var(--tx2)">'+h.sub+'</span>';
+  if(globalSearch.q!==q){ globalSearch.q=q; globalSearch.max=25; }
+  var max=globalSearch.max||25;
+  hits.slice(0,max).forEach(function(h){
+    html+='<div onclick="gsGoto(\''+h.tab+'\',\''+(h.vue||'')+'\')" style="padding:10px 13px;border-bottom:1px solid var(--bd);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px" onmouseover="this.style.background=\'var(--bg4)\'" onmouseout="this.style.background=\'transparent\'">';
+    html+='<div><span style="margin-right:6px">'+h.icon+'</span><strong style="font-size:.8rem">'+echap(h.label)+'</strong></div>';
+    html+='<span style="font-size:.68rem;color:var(--tx2)">'+echap(h.sub)+'</span>';
     html+='</div>';
   });
+  if(hits.length>max) html+='<div onclick="event.stopPropagation();gsPlus()" style="padding:11px 13px;text-align:center;cursor:pointer;font-size:.78rem;font-weight:600">Afficher plus ('+max+' sur '+hits.length+')</div>';
   res.innerHTML=html; res.style.display='block';
+}
+function gsPlus(){
+  var res=document.getElementById('gs-results'), y=res.scrollTop;
+  globalSearch.max=(globalSearch.max||25)+50; globalSearch(); res.scrollTop=y;
 }
 function gsGoto(tab){
   document.getElementById('gs-results').style.display='none';
@@ -13456,6 +13482,7 @@ function gt(id, btn) {
   document.querySelectorAll('.nb.active').forEach(function(b){ b.classList.remove('active'); });
   document.getElementById('tab-'+id).classList.add('active');
   try{ rVider(id); }catch(e){} /* V1.10 : onglet resté « à reconstruire » */
+  try{ if(window.bwBarre) window.bwBarre(); }catch(e){} /* V1.76 */
   var activeBtn = btn || null;
   if (activeBtn) activeBtn.classList.add('active');
   else document.querySelectorAll('.nb').forEach(function(b){
@@ -13782,7 +13809,7 @@ function initDispositionOnglets(){
       var tab=$(id); if(!tab) return;
       var sh=tab.querySelector(':scope > .sh'); if(!sh) return;
       var tb=(id==='corbeille')
-        ? (document.getElementById('f-search-corbeille')||{}).parentNode
+        ? document.getElementById('bw-tb-corbeille')
         : tab.querySelector(':scope > .card > .barre-add-sticky');
       var cl=sh.children[1];
       if(id!=='corbeille' && cl){ GS_ACT[id]={el:cl, back:(function(c,h){ return function(){ h.appendChild(c); }; })(cl,sh)}; }
@@ -14180,7 +14207,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.73'; // 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
+var APP_VERSION = 'V1.81'; // nettoyage : code jamais appelé retiré. Avant : Commandes fournisseur : liste en tableau, section « Sous le seuil » retirée. Avant : recherche : Patrimoine et Corbeille inclus, « Afficher plus », filtres retirés au clic. Avant : barre de recherche : résultat affiché au clic, texte jamais interprété. Avant : 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
@@ -14668,33 +14695,6 @@ function __bpTablesDe(nodes){
 /* ===== /V0.82 ===== */
 // Affichage de la version sous le sous-titre de l'écran de connexion : lu depuis APP_VERSION (aucune valeur en dur) → se met à jour tout seul à chaque nouvelle version.
 (function(){var el=document.getElementById('loginVersion');if(el)el.textContent='V : '+String(APP_VERSION).replace(/^V\s*/i,'');})();
-var APP_VERSION_V0_14_HISTORIQUE = 'V0.14'; // 22-09-2026 : (1) les 6 boutons "+ ..." (Activités, Stock Entreprise, Stock Perso, Associé, Dépenses, Commandes) restent visibles (sticky) pendant le défilement vertical de leur tableau, en portrait comme en paysage — affichage uniquement, aucune action modifiée ; (2) Clôture de période — la Corbeille n'était jamais vidée (les entrées Dette/Paiement/Dépense/Activité supprimées manuellement avant la clôture y restaient indéfiniment ; Stock/Stock Perso/Commandes/Patrimoine restent récupérables comme avant, non concernés) ; (3) l'onglet Rapport devenait vide après chaque clôture (il ne lisait que les listes vivantes, remises à zéro par la clôture) — l'historique détaillé (Activités + Dettes + Paiements + Dépenses) des 2 dernières périodes closes est désormais figé (D.periodesCloturees, protégé à la fusion comme D.historiqueClotures) et consultable via un nouveau sélecteur de période dans Rapport. Aucun calcul, Stock, capital, synchronisation ni permission modifiés.
-var APP_VERSION_V0_14_DATE = '2026-09-22T05:07:43'; // Date/heure exacte de la mise à jour V0.14 — NE PAS mettre à jour automatiquement (pas de new Date()) : à modifier manuellement uniquement lors d'une nouvelle mise à jour réellement publiée.
-var APP_VERSION_V0_13_HISTORIQUE = 'V0.13'; // 20-09-2026 : (1) Compte Visiteur — "Total des avoirs (argent) de BAH Ousmane" recalculé à partir des trois montants réellement affichés (capital + part de bénéfice + Stock Perso dû, chacun compté une fois) au lieu du total_avoirs_admin calculé séparément côté serveur ; (2) Compte Administrateur — nouvelle action "Augmenter le capital total de l'entreprise" (Stock Entreprise), historique D.capitalAugmentations intégré à calculerCapitalTotalEntreprise() (aucun second système de capital), fusionné/synchronisé comme D.capitalReductions ; (3) actualisation automatique du compte Visiteur (minuteur, retour au premier plan, retour en ligne) et fiabilisation de l'envoi capital/bénéfice/Stock Perso vers le serveur (valeur mémorisée comme envoyée seulement si l'envoi a réussi) ; (4) une seule date de version effective (les anciennes lignes APP_VERSION_DATE écrasaient la date de V0.13). Aucun calcul de Stock Perso, bénéfice, clôture ni aucune donnée existante modifié.
-var APP_VERSION_V0_13_DATE = '2026-09-20T23:55:00'; // Date/heure exacte de la mise à jour V0.13 — NE PAS mettre à jour automatiquement (pas de new Date()) : à modifier manuellement uniquement lors d'une nouvelle mise à jour réellement publiée.
-var APP_VERSION_V0_12_HISTORIQUE = 'V0.12'; // 20-09-2026 : CORRECTIF — "Capital de BAH Ousmane" (Visiteur) affichait le capital TOTAL au lieu de sa PART. Suite à V0.11, la valeur poussée par l'Administrateur (capital_total_admin) était utilisée telle quelle côté Visiteur (ex: 700 000) au lieu d'être divisée par 2 comme le fait déjà calculerCapitalAssocie() côté Associé — "Capital de BAH Ousmane dans l'entreprise" et "Votre capital actuel" (Associé) représentent la MÊME donnée (sa part à 50%) et doivent toujours afficher un montant strictement identique. Corrigé en divisant par 2 également côté Visiteur (entrerVueVisiteur() et rafraichirVisiteur()). Testé avec un vrai Chromium, scénario complet : réduction du capital Admin (1 000 000 → 700 000) → poussée serveur confirmée → nouvelle connexion Associé ET nouvelle connexion Visiteur (sessions séparées) → les deux affichent exactement 350 000 GNF, identiques ; bouton actualiser Visiteur revérifié ; repli rétrocompatible (sans le nouveau champ) revérifié. Non-régression Stock Perso/clôture revérifiée. Aucun calcul existant, donnée, colonne ni autre fonctionnalité modifiés. Historique interne (v83→V0.11) conservé ci-dessous à titre de journal, sans effet sur le fonctionnement.
-var APP_VERSION_V0_12_DATE = '2026-09-20T09:25:08'; // Date/heure exacte de la mise à jour V0.12 — NE PAS mettre à jour automatiquement (pas de new Date()) : à modifier manuellement uniquement lors d'une nouvelle mise à jour réellement publiée.
-var APP_VERSION_V0_11_HISTORIQUE = 'V0.11'; // 19-09-2026 : l'Administrateur pousse son capital authentique vers Supabase (parametres.capital_total_admin) ; Associé/Visiteur le préfèrent à leur ancien calcul indépendant.
-var APP_VERSION_V0_11_DATE = '2026-09-19T23:55:13'; // Date/heure exacte de la mise à jour V0.11 — NE PAS mettre à jour automatiquement (pas de new Date()) : à modifier manuellement uniquement lors d'une nouvelle mise à jour réellement publiée.
-var APP_VERSION_V0_10_HISTORIQUE = 'V0.10'; // 19-09-2026 : repositionnement des 6 boutons d'ajout, de la position fixe flottante vers la ligne de filtre de leur tableau.
-var APP_VERSION_V0_10_DATE = '2026-09-19T17:59:33'; // Date/heure exacte de la mise à jour V0.10 — NE PAS mettre à jour automatiquement (pas de new Date()) : à modifier manuellement uniquement lors d'une nouvelle mise à jour réellement publiée.
-var APP_VERSION_V0_09_HISTORIQUE = 'V0.09'; // 17-09-2026 : correction ciblée du balayage des onglets (exemption bouton/recherche + zone verticale étendue à la ligne d'onglets).
-var APP_VERSION_V0_09_DATE = '2026-09-17T10:02:45'; // Date/heure exacte de la mise à jour V0.09 — NE PAS mettre à jour automatiquement (pas de new Date()) : à modifier manuellement uniquement lors d'une nouvelle mise à jour réellement publiée.
-var APP_VERSION_V0_08_HISTORIQUE = 'V0.08'; // 16-09-2026 : MISE À JOUR STRICTE — RAPIDITÉ + BALAYAGE (zone/extrémités du balayage, affichage immédiat à l'ouverture/au changement de compte, message de fusion cloud uniquement si changement réel, visibilité des erreurs de synchro silencieuses).
-var APP_VERSION_V0_08_DATE = '2026-09-16T00:00:10'; // Date/heure exacte de la mise à jour V0.08 — NE PAS mettre à jour automatiquement (pas de new Date()) : à modifier manuellement uniquement lors d'une nouvelle mise à jour réellement publiée.
-var APP_VERSION_V0_07_HISTORIQUE = 'V0.07'; // 14-09-2026 : correction critique Stock Perso — mergeAppData() ne revide plus de force une fiche réapprovisionnée après clôture quand le cloud renvoie encore, temporairement, l'ancienne version vidée.
-var APP_VERSION_V0_06_HISTORIQUE = 'V0.06'; // 14-09-2026 : bouton (+) — position confirmée 14px bas/droite, espace réservé en bas des 6 onglets concernés.
-var APP_VERSION_V0_05_HISTORIQUE = 'V0.05'; // 14-09-2026 : ajout du bouton (+) fixe en bas-droite dans Activités, Stock Entreprise, Stock Perso, Associé, Dépenses, Commandes.
-var APP_VERSION_V0_04_HISTORIQUE = 'V0.04'; // 14-09-2026 : l'heure/date affichée par versionAffichee() a été figée sur APP_VERSION_DATE (au lieu de new Date()), pour ne plus changer à chaque actualisation.
-var APP_VERSION_V0_03_HISTORIQUE = 'V0.03'; // 14-09-2026 : suppression complète de l'ancien affichage "MAJ JJ-MM-AA à HH:MM" en doublon avec la version.
-var APP_VERSION_V0_02_HISTORIQUE = 'V0.02'; // 14-09-2026 : l'incrémentation d'APP_VERSION à chaque mise à jour (V0.01→V0.02→...) a été rétablie, en plus de la date/heure exacte générée automatiquement à l'affichage.
-var APP_VERSION_V0_01_HISTORIQUE = 'V0.01'; // 14-09-2026 : unification du numéro de version interne avec le préfixe affiché à l'écran — valeur figée temporairement (sans incrémentation), corrigé juste au-dessus.
-var APP_VERSION_v97_HISTORIQUE = 'v97'; // 14-09-2026 : CORRECTION STRICTE — VERSION UNIQUEMENT. L'affichage de la version (en-tête + écran "À propos") a été remplacé par un format généré automatiquement à partir de la date/heure exacte du moment : V0.01.JJ-MM-AAAA-HH:MM:SS (ex: V0.01.14-09-2026-00:41:32), via la fonction versionAffichee().
-var APP_VERSION_v96_HISTORIQUE = 'v96'; // 14-09-2026 : CORRECTION STRICTE v95→v96 (3 points, rien d'autre modifié) : (1) Onglet actif — la règle .nb.active est doublée par rapport à v95 (police .9rem→1.8rem, padding 8px 15px→16px 30px, gras conservé) ; les autres onglets (.nb) sont inchangés, la barre reste en défilement horizontal, aucun chevauchement possible. (2) Formules/informations techniques masquées par défaut dans Activités, Stock Entreprise, Stock Perso, Bilan, Associé, Dépenses, Commandes, Historique et Corbeille : chaque bloc concerné est désormais caché (style.display) derrière un bouton "🔍 En savoir plus" (fonction générique toggleInfoTech(), aucun contenu supprimé, juste masqué/affiché). (3) Barre supérieure — les boutons "🔗 Lien partage" et "🔌 Test Cloud" sont masqués (style="display:none") uniquement dans l'en-tête ; les mêmes actions restent disponibles dans Paramètres > Données.
-var APP_VERSION_v95_HISTORIQUE = 'v95'; // 13-09-2026 : L'onglet actuellement sélectionné est désormais légèrement agrandi (taille de police .77rem→.9rem, gras, espacement interne un peu plus large) pour rester nettement plus visible/identifiable sur téléphone comme sur ordinateur — augmentation volontairement modérée et sans impact sur la mise en page : seule la règle .nb.active a été modifiée, les autres onglets (.nb) sont strictement inchangés, la barre d'onglets reste en défilement horizontal (aucun chevauchement ni débordement possible). Le défilement automatique de l'onglet actif (v94) et le balayage tactile (v93) ne sont pas modifiés. Aucun calcul, donnée, Supabase, bouton ni logique métier modifiés.
-var APP_VERSION_v94_HISTORIQUE = 'v94'; // 13-09-2026 : Onglet actif (sélectionné par balayage, clic ou clavier) désormais toujours automatiquement ramené dans la zone visible de la ligne d'onglets .ni (scrollIntoView inline:'nearest', aucun déplacement si déjà visible, glissement fluide sinon, aucun défilement vertical parasite). Le balayage tactile v93 lui-même n'est pas modifié — uniquement gt() complétée pour repositionner la barre d'onglets. Aucun calcul, donnée, Supabase, bouton ni logique métier modifiés. Historique v93 (balayage tactile + bouton retour transparent) et précédents : voir juste en dessous.
-var APP_VERSION_v93_HISTORIQUE = 'v93'; // 13-09-2026 : (A) Ajout du balayage tactile gauche/droite pour changer d'onglet précédent/suivant, actif UNIQUEMENT dans une zone dédiée (moitié supérieure de l'écran, de la barre de recherche globale jusqu'au milieu de l'écran) — la moitié inférieure reste réservée au défilement vertical des données. Implémentation purement passive (aucun preventDefault) : aucun bouton, champ, lien, tableau à défilement horizontal (.ni/.hbts/.tw) ni interaction existante n'est perturbé ; le changement d'onglet ne se déclenche qu'au relâchement du doigt, et seulement pour un vrai geste horizontal ample (≥60px). (B) Bouton de retour (←, bas gauche) : fond rendu transparent et ombre portée retirée, car il masquait du texte situé juste derrière lui ; reste parfaitement visible et cliquable, position et fonction inchangées. Aucun calcul, donnée, Supabase ni logique métier modifiés. Historique v92 (Associé Dettes/Paiements + boutons .js-tap-fast) et précédents : voir juste en dessous.
-var APP_VERSION_v92_HISTORIQUE = 'v92'; // 13-09-2026 : (A) Onglet Associé — "Dettes enregistrées"/"Paiements reçus" débordaient et se désorganisaient sur téléphone Android : ces 2 blocs partagent la classe .g2 (grille 2 colonnes) dont le point de bascule à 1 colonne était fixé à 380px, trop bas pour la plupart des Android réels (393/412/414px restaient à 2 colonnes) ; de plus, un élément de grille CSS ne rétrécit jamais sous la largeur intrinsèque de son contenu par défaut (min-width:auto), donc même repassé à 1 colonne le tableau à 6 colonnes forçait encore un débordement. Corrigé avec une classe scopée .g2-dettes (empile en 1 colonne jusqu'à 900px + min-width:0 sur les cartes) — aucun autre .g2 de l'app touché (vérifié à 412px et 1100px que les autres sections gardent leur mise en page d'origine). (B) Boutons "Enregistrer/Confirmer" de toutes les boîtes de dialogue : le premier tap pouvait ne fermer que le clavier Android sans exécuter l'action (click évalué après le redimensionnement de page dû à la fermeture du clavier). Corrigé pour les 13 boutons concernés (classe .js-tap-fast) en déclenchant l'action au touchend (avant toute animation du clavier) avec preventDefault() pour annuler le clic dupliqué qui suivrait normalement — un seul .click() réel exécute le même gestionnaire existant, sans logique dupliquée. Testé avec un vrai Chromium (Playwright), tap tactile réel à 360×740 : chaque bouton s'exécute exactement une fois au premier tap (Dette/Paiement/Dépense/Commande/Perso/Activité vérifiés individuellement) ; clic souris desktop toujours une seule exécution (aucune régression). Aucun calcul, donnée, Supabase, synchronisation ni logique métier modifiés — uniquement mise en page et timing du déclenchement au tap. Historique détaillé v91/v90/v89/v88/v87/v86/v85/v84/v83 : voir commentaires plus bas dans le fichier.
 // 10-09-2026 : CORRECTION URGENTE (v83, contexte d'origine, conservé pour l'historique) — "un nouveau produit Stock Perso affiche immédiatement Vendu>0/Reste<Initial sans aucune vente". Cause exacte : calcPersoVenduRestant() répartissait TOUTES les ventes déjà connues sur le produit fusionné (même celles survenues avant la création de cette fiche, ou dues à un autre produit/enregistrement du même nom) au prorata de cette seule fiche. Corrigé : chaque fiche Stock Perso neuve fige désormais, à sa création (_baseVendu/_basePoolQte, jamais retouché ensuite), l'état déjà vendu du produit fusionné à cet instant précis ; calcPersoVenduRestant() ne compte plus, pour cette fiche, que les ventes survenues APRÈS sa création. Fiches déjà existantes (sans ces deux champs) : comportement inchangé, aucune régression. Le tri par période reste un filtre d'affichage pur (inchangé). Stock Entreprise (stock physique unifié réel), capital, bilan, dettes, prix, quantités : aucun calcul modifié. Voir aussi APP_VERSION v82 juste au-dessus (fusion multi-appareils du journal des prix).
 /**
  * DEMANDE ("numéro d'ordre automatique + tri A-Z par produit/nom") :
@@ -16283,6 +16283,19 @@ function _poserCategorie(s, nouvelle){
   if(String(s.categorie||'').trim()===nouvelle) return;
   s.categorie=nouvelle; s.categorieAt=Date.now();
 }
+/* V1.80 — Cmd horodaté (cmdAt, ms ; 0 = ancienne valeur). La saisie manuelle la plus récente gagne à chaque synchronisation. */
+function _poserCmd(s, val){
+  if(parseInt(s.cmd)===val && Number(s.cmdAt)>0) return;
+  s.cmd=val; s.cmdAt=Date.now();
+}
+function _appliquerMeilleurCmd(item, autres){
+  (autres||[]).forEach(function(x){
+    if(!x || !(parseInt(x.cmd)>0)) return;
+    var ax=Number(x.cmdAt)||0, ai=Number(item.cmdAt)||0;
+    if(ax>ai){ item.cmd=x.cmd; item.cmdAt=ax; }
+    else if(!(parseInt(item.cmd)>0)) item.cmd=x.cmd;
+  });
+}
 /** Retire les 2 colonnes catégorie (serveur pas encore mis à jour : voir supabase_v072_categories_stock.sql). */
 function _sansColsCategorie(row){ var o=Object.assign({},row); delete o.categorie; delete o.categorie_at; return o; }
 var _stockSansColsCategorie=false, _stockAvertiColsCategorie=false;
@@ -16700,7 +16713,7 @@ function chargerActivitesEtStockDepuisTables(session){
       D.stock.forEach(function(it){
         var av=it && it.id!=null ? avantParId[it.id] : null;
         if(av && av!==it) _appliquerMeilleureCategorie(it, [av]); // V0.72 : la plus récente gagne (l'ancienne règle « remplir si vide » en est un cas particulier)
-        if(av && av!==it && !(parseInt(it.cmd)>0) && parseInt(av.cmd)>0) it.cmd=av.cmd; // V0.67 : même perte pour « Cmd »
+        if(av && av!==it) _appliquerMeilleurCmd(it, [av]); // V0.67 / V1.80 : Cmd et sa date conservés
       });
       // V0.41 : lignes serveur par id + résultats de la fusion à trois valeurs (voir fusionnerQteAvecServeur)
       var srvParId={}; serverStock.forEach(function(r){ if(r&&r.id!=null) srvParId[r.id]=r; });
@@ -17335,6 +17348,31 @@ function syncDepensesDettesPaiementsVersNouvellesTables(){
 var ROW_ID = 'boulliwel-secret-2026';
 
 /**
+ * V1.81 — Garde-fou avant envoi : agit UNIQUEMENT sur la copie envoyée, pour les fiches présentes des deux côtés.
+ * N'ajoute et ne supprime aucune fiche, ne touche ni aux quantités, ni au Stock Perso, ni aux totaux.
+ * Un import pas encore arrivé dans le cloud est envoyé tel quel.
+ */
+var _envoiNumero = 0, _envoiDernier = null;
+function garderValeursPlusRecentes(copie, cloud) {
+  if (!cloud) return;
+  if (copie._importedAt && (!cloud._importedAt || new Date(copie._importedAt) > new Date(cloud._importedAt))) return;
+  function parId(arr) { var m = {}; (arr || []).forEach(function (x) { if (x && x.id != null) m[x.id] = x; }); return m; }
+  ['dettes','paiements','depenses','commandes','patrimoine','capitalReductions','capitalAugmentations'].forEach(function (champ) {
+    var distant = parId(cloud[champ]);
+    copie[champ] = (copie[champ] || []).map(function (x) {
+      var c = x && distant[x.id];
+      return (c && (c._localTouchedAt || 0) > (x._localTouchedAt || 0)) ? c : x;
+    });
+  });
+  var stock = parId(cloud.stock);
+  (copie.stock || []).forEach(function (x) {
+    var c = x && stock[x.id];
+    if (!c) return;
+    _appliquerMeilleurCmd(x, [c]);
+    _appliquerMeilleureCategorie(x, [c]);
+  });
+}
+/**
  * Pousse l'état applicatif courant (D) vers Supabase (upsert).
  * Appelée automatiquement depuis save(), sans bloquer l'interface.
  */
@@ -17349,15 +17387,28 @@ function syncToCloud() {
   // avant d'annoncer un succès cloud. Rien d'autre n'est changé ici :
   // le .then()/.catch() existants, setSyncStatus() et le message
   // d'erreur restent strictement identiques.
-  return fetch(SUPABASE_CONFIG.url + '/rest/v1/app_data', {
+  // V1.81 : copie et jeton pris MAINTENANT (comme avant), même si D change pendant la relecture (ex. déconnexion).
+  var copie = JSON.parse(JSON.stringify(D));
+  var jeton = jetonActuel();
+  var numero = ++_envoiNumero;
+  _envoiDernier = fetch(SUPABASE_CONFIG.url + '/rest/v1/app_data?id=eq.' + encodeURIComponent(ROW_ID) + '&select=data', {
+    headers: { 'apikey': SUPABASE_CONFIG.anonKey, 'Authorization': 'Bearer ' + jeton }
+  }).then(function (lecture) {
+    if (!lecture.ok) throw new Error('relecture avant envoi : HTTP ' + lecture.status);
+    return lecture.json();
+  }).then(function (rows) {
+    // Un envoi plus récent a été demandé entre-temps : celui-ci est abandonné pour ne pas l'écraser.
+    if (numero !== _envoiNumero) return _envoiDernier;
+    garderValeursPlusRecentes(copie, rows && rows[0] && rows[0].data);
+    return fetch(SUPABASE_CONFIG.url + '/rest/v1/app_data', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'apikey': SUPABASE_CONFIG.anonKey,
-      'Authorization': 'Bearer ' + jetonActuel(),
+      'Authorization': 'Bearer ' + jeton,
       'Prefer': 'resolution=merge-duplicates'
     },
-    body: JSON.stringify({ id: ROW_ID, data: D, updated_at: new Date().toISOString() })
+    body: JSON.stringify({ id: ROW_ID, data: copie, updated_at: new Date().toISOString() })
   }).then(function (res) {
     if (!res.ok) {
       return res.text().then(function (msg) {
@@ -17366,6 +17417,7 @@ function syncToCloud() {
     }
     var h = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     setSyncStatus('online', '🟢 Synchronisé ' + h);
+    });
   }).catch(function (err) {
     console.error('[Supabase] Échec de synchronisation (envoi) :', err);
     notif('⚠️ Échec de synchronisation cloud : ' + err.message, 6000);
@@ -17378,6 +17430,7 @@ function syncToCloud() {
     // pour que la promesse reflète l'échec réel.
     throw err;
   });
+  return _envoiDernier;
 }
 
 /**
@@ -17422,29 +17475,6 @@ window.addEventListener('offline', function () {
  * version distante existe. Écrase l'état local — à utiliser typiquement
  * au démarrage ou via une action explicite ("Restaurer depuis le cloud").
  */
-function syncFromCloud() {
-  if (!SUPABASE_CONFIG.enabled) return Promise.resolve(false);
-  return fetch(SUPABASE_CONFIG.url + '/rest/v1/app_data?id=eq.' + encodeURIComponent(ROW_ID) + '&select=data', {
-    headers: {
-      'apikey': SUPABASE_CONFIG.anonKey,
-      'Authorization': 'Bearer ' + jetonActuel()
-    }
-  })
-    .then(function (res) { return res.json(); })
-    .then(function (rows) {
-      if (rows && rows.length && rows[0].data) {
-        D = Object.assign({activites:[],stock:[],perso:[],depenses:[],dettes:[],dettesClot:0,detteVerrou:false,paiements:[],commandes:[],histo:[],corbeille:[],_o:1,_co:1,_del:{},auth:null,entDejaDeduit:0,entDoitBase:0,capitalStockSupprime:0,capitalReductions:[],capitalAugmentations:[],historiqueClotures:[],periodesCloturees:[],params:{reinvest:20,stockPerso:15,fournisseurTel:''}}, rows[0].data);
-        persist(); renderAll();
-        notif('✅ Données restaurées depuis le cloud');
-        return true;
-      }
-      return false;
-    })
-    .catch(function (err) {
-      console.error('[Supabase] Échec de synchronisation (réception) :', err);
-      return false;
-    });
-}
 
 /**
  * Réconciliation au démarrage — remplace l'ancien comportement qui
@@ -17751,7 +17781,7 @@ function mergeAppData(cloudData, localData, cloudIsNewer, cloudDate, localDate) 
     merged[f].forEach(function(item){
       if(!item || item.id==null) return;
       var bItem=baseById[item.id], pItem=prioById[item.id];
-      if(f==='stock'){ [bItem,pItem].forEach(function(x){ if(!x || x===item) return; _appliquerMeilleureCategorie(item, [x]); if(!(parseInt(item.cmd)>0) && parseInt(x.cmd)>0) item.cmd=x.cmd; }); } // V0.70 : catégorie et Cmd conservées à la fusion cloud
+      if(f==='stock'){ [bItem,pItem].forEach(function(x){ if(!x || x===item) return; _appliquerMeilleureCategorie(item, [x]); _appliquerMeilleurCmd(item, [x]); }); } // V0.70 : catégorie et Cmd conservées à la fusion cloud
       /**
        * CORRECTIF (01-09-2026 — "Stock Perso vidé par une clôture ou une
        * migration qui réapparaît après une fusion multi-appareils") :
@@ -19054,6 +19084,58 @@ window.mergeAppData=function(cloud,local){
   if(res) res._restaure=etat;
   return res;
 };
+/* V1.75 : la barre du haut filtre l'écran affiché ; ailleurs elle cherche dans toute l'application */
+var ecran=null, gsBase=window.globalSearch;
+var DESSIN={'tab-activites':['rAct'],'tab-stock':['rStock'],'tab-perso':['rPerso'],'tab-associe':['rDettes'],'tab-depenses':['rDep'],'tab-commandes':['rCmd'],'tab-historique':['rHisto'],'tab-patrimoine':['rPatrimoine'],'tab-corbeille':['rCorbeille']};
+function ecranCourant(){
+  var k=Object.keys(RECHERCHES).filter(function(i){ var p=$(RECHERCHES[i][0]); return p && p.classList.contains('active'); })[0];
+  return k ? RECHERCHES[k] : null;
+}
+function dessiner(id){ (DESSIN[id]||[]).forEach(function(f){ if(typeof window[f]==='function') window[f](); }); }
+function uneBarre(){
+  var g=$('gs-input'); if(!g) return;
+  var r=ecranCourant(), cle=r?r[0]:'';
+  if(cle===ecran) return;
+  var ancien=ecran, avait=g.value; ecran=cle; g.value='';
+  g.placeholder=r ? r[1] : '🔍 Rechercher un produit, client, dette, commande, dépense...';
+  $('gs-results').style.display='none';
+  if(avait && ancien) dessiner(ancien);
+}
+window.globalSearch=function(){
+  var r=ecranCourant();
+  if(!r) return gsBase.apply(this,arguments);
+  uneBarre(); $('gs-results').style.display='none'; dessiner(r[0]);
+};
+/* V1.76 : la barre suit le changement d'onglet immédiatement (balayage compris) */
+window.bwBarre=uneBarre;
+/* V1.76 : un résultat touché ouvre son écran ET y affiche l'élément cherché */
+var gotoBase=window.gsGoto;
+window.gsGoto=function(tab,vue){
+  var g=$('gs-input'), q=g?g.value:'';
+  gotoBase(tab);
+  uneBarre();
+  var r=ecranCourant();
+  if(!g || !r || r[0]!=='tab-'+tab) return;
+  if(tab==='commandes'){
+    setCmdVue(vue==='fourn'?'fourn':'clients');
+    if(vue==='fourn') return; /* la vue Fournisseur filtre par produit, pas par n° de commande */
+    setCmdStatut(''); /* « Toutes » : une commande livrée ou annulée reste visible */
+  }
+  /* V1.77 : les filtres de l'écran ne doivent pas masquer le résultat choisi (affichage seul, rien n'est enregistré) */
+  var retires=0;
+  [].forEach.call(document.querySelectorAll('#tab-'+tab+' select[id^="f-periode"],#f-type,#f-auteur,#f-source-stock'),function(f){
+    if(!f.closest('#tab-'+tab) && !(tab==='activites' && (f.id==='f-type'||f.id==='f-auteur'))) return;
+    if(!f.value) return;
+    f.value=''; retires++;
+    if(f.id.indexOf('f-periode')===0) togglePeriodeCustom(f.id);
+  });
+  g.value=q; dessiner(r[0]);
+  if(retires) notif('🔎 Filtres retirés pour afficher le résultat');
+};
+/* avant la saisie, pour ne pas effacer la première lettre au changement d'écran */
+document.addEventListener('focusin',function(e){ if(e.target.id==='gs-input') uneBarre(); });
+document.addEventListener('click',function(){ setTimeout(uneBarre,60); });
+setInterval(uneBarre,700);
 var omBase=window.om;
 window.om=function(id){
   if(id==='ma' && !$('a-eid').value){
