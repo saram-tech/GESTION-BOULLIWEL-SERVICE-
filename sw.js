@@ -4,7 +4,7 @@
    fichier de l'app shell), incrémenter CACHE_VERSION, sinon les téléphones
    gardent l'ancienne version. */
 
-const CACHE_VERSION = 'v345'; // index.html V1.81 — contrôle avant envoi. Avant : index.html V1.80 — Cmd horodaté (plus de retour en arrière). Avant : index.html V1.79 — nettoyage. Avant : index.html V1.78 — tableau de commande. Avant : index.html V1.77 — limites de la recherche corrigées. Avant : index.html V1.76 — barre de recherche : résultat affiché au clic. Avant : index.html V1.75 — barres de recherche d'écran supprimées.
+const CACHE_VERSION = 'v346'; // index.html V1.82 — détection des mises à jour. Avant : index.html V1.81 — contrôle avant envoi. Avant : index.html V1.80 — Cmd horodaté (plus de retour en arrière). Avant : index.html V1.79 — nettoyage. Avant : index.html V1.78 — tableau de commande. Avant : index.html V1.77 — limites de la recherche corrigées. Avant : index.html V1.76 — barre de recherche : résultat affiché au clic. Avant : index.html V1.75 — barres de recherche d'écran supprimées.
 const CACHE_NAME = 'boulliwel-pro-' + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -20,7 +20,7 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' })))) // jamais une vieille copie du navigateur
       .then(() => self.skipWaiting())
       .catch((err) => console.error('[SW] Échec de mise en cache initiale :', err))
   );

@@ -13330,7 +13330,13 @@ function loadFromHash(){
  */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').then(function (reg) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      // V1.82 : recherche d'une nouvelle version sans attendre la réouverture (au retour sur la fenêtre, à la reconnexion, toutes les 5 min). Aucun rechargement automatique.
+      function chercherMaj(){ if(navigator.onLine) reg.update().catch(function(){}); }
+      document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') chercherMaj(); });
+      window.addEventListener('focus', chercherMaj);
+      window.addEventListener('online', chercherMaj);
+      setInterval(chercherMaj, 5*60*1000);
       reg.addEventListener('updatefound', function () {
         var nw = reg.installing;
         if (!nw) return;
@@ -14207,7 +14213,7 @@ function viderDep() {
 // même D. Ce système empêche l'accès par l'INTERFACE (ce que 99,9% des
 // utilisateurs verront) mais n'est pas une garantie cryptographique.
 
-var APP_VERSION = 'V1.81'; // nettoyage : code jamais appelé retiré. Avant : Commandes fournisseur : liste en tableau, section « Sous le seuil » retirée. Avant : recherche : Patrimoine et Corbeille inclus, « Afficher plus », filtres retirés au clic. Avant : barre de recherche : résultat affiché au clic, texte jamais interprété. Avant : 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
+var APP_VERSION = 'V1.82'; // nettoyage : code jamais appelé retiré. Avant : Commandes fournisseur : liste en tableau, section « Sous le seuil » retirée. Avant : recherche : Patrimoine et Corbeille inclus, « Afficher plus », filtres retirés au clic. Avant : barre de recherche : résultat affiché au clic, texte jamais interprété. Avant : 29-12-2026 : la barrière de clôture ne touche plus aux réglages de visibilité
 /* RÈGLE « À VÉRIFIER » : la valeur écartée par une synchronisation est gardée jusqu'à la décision de l'administrateur */
 var AV_LISTES = ['activites','stock','perso','depenses','dettes'];
 var AV_CHAMPS = ['desig','nom','client','panne','type','ticket','note','description','achat','vente','apayer','paye','montant'];
