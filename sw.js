@@ -4,7 +4,7 @@
    fichier de l'app shell), incrémenter CACHE_VERSION, sinon les téléphones
    gardent l'ancienne version. */
 
-const CACHE_VERSION = 'v346'; // index.html V1.82 — détection des mises à jour. Avant : index.html V1.81 — contrôle avant envoi. Avant : index.html V1.80 — Cmd horodaté (plus de retour en arrière). Avant : index.html V1.79 — nettoyage. Avant : index.html V1.78 — tableau de commande. Avant : index.html V1.77 — limites de la recherche corrigées. Avant : index.html V1.76 — barre de recherche : résultat affiché au clic. Avant : index.html V1.75 — barres de recherche d'écran supprimées.
+const CACHE_VERSION = 'v349'; // index.html V1.85 — formulaire de commande simplifié. Avant : index.html V1.84 — commande client simplifiée. Avant : index.html V1.83 — thèmes. Avant : index.html V1.82 — détection des mises à jour. Avant : index.html V1.81 — contrôle avant envoi. Avant : index.html V1.80 — Cmd horodaté (plus de retour en arrière). Avant : index.html V1.79 — nettoyage. Avant : index.html V1.78 — tableau de commande. Avant : index.html V1.77 — limites de la recherche corrigées. Avant : index.html V1.76 — barre de recherche : résultat affiché au clic. Avant : index.html V1.75 — barres de recherche d'écran supprimées.
 const CACHE_NAME = 'boulliwel-pro-' + CACHE_VERSION;
 
 const APP_SHELL = [
